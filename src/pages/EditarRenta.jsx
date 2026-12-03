@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 
+const MAX_FOTOS = 8;
+
 export default function EditarRenta() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -17,6 +19,9 @@ export default function EditarRenta() {
   const [horometro, setHorometro] = useState('');
   const [pesoKg, setPesoKg] = useState('');
   const [ubicacion, setUbicacion] = useState('');
+
+  const [urlsExistentes, setUrlsExistentes] = useState([]);
+  const [nuevasFotos, setNuevasFotos] = useState([]);
 
   const colors = {
     bg: '#202B3C',
@@ -46,7 +51,7 @@ export default function EditarRenta() {
 
         const { data, error } = await supabase
           .from('productos')
-          .select('id, id_arrendador, nombre, precio_hora, precio_dia, precio_mes, horometro, peso_kg, ubicacion_almacen')
+          .select('id, id_arrendador, nombre, precio_hora, precio_dia, precio_mes, horometro, peso_kg, ubicacion_almacen, foto_url, galeria_urls')
           .eq('id', id)
           .eq('id_arrendador', user.id)
           .maybeSingle();
@@ -62,6 +67,11 @@ export default function EditarRenta() {
           setHorometro(data.horometro ?? '');
           setPesoKg(data.peso_kg ?? '');
           setUbicacion(data.ubicacion_almacen || '');
+
+          const lista = Array.isArray(data.galeria_urls) && data.galeria_urls.length > 0
+            ? data.galeria_urls
+            : data.foto_url ? [data.foto_url] : [];
+          setUrlsExistentes(lista);
         }
       } catch (error) {
         console.error('Error al cargar equipo:', error);
@@ -74,6 +84,47 @@ export default function EditarRenta() {
     return () => { montado = false; };
   }, [id, navigate]);
 
+  const agregarNuevasFotos = (e) => {
+    const archivos = Array.from(e.target.files || []);
+    if (!archivos.length) return;
+    const totalActual = urlsExistentes.length + nuevasFotos.length;
+    const disponibles = MAX_FOTOS - totalActual;
+    if (disponibles <= 0) {
+      setMensajeFeedback({ tipo: 'error', texto: `M\u00E1ximo ${MAX_FOTOS} fotos por equipo.` });
+      return;
+    }
+
+    const validas = archivos.slice(0, disponibles)
+      .filter((f) => f.size <= 5 * 1024 * 1024)
+      .map((file) => ({ file, preview: URL.createObjectURL(file) }));
+
+    setNuevasFotos((prev) => [...prev, ...validas]);
+    e.target.value = '';
+  };
+
+  const quitarExistente = (idx) => {
+    setUrlsExistentes((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const hacerPortadaExistente = (idx) => {
+    if (idx === 0) return;
+    setUrlsExistentes((prev) => {
+      const copia = [...prev];
+      const [elegida] = copia.splice(idx, 1);
+      copia.unshift(elegida);
+      return copia;
+    });
+  };
+
+  const quitarNueva = (idx) => {
+    setNuevasFotos((prev) => {
+      const copia = [...prev];
+      if (copia[idx]) URL.revokeObjectURL(copia[idx].preview);
+      copia.splice(idx, 1);
+      return copia;
+    });
+  };
+
   const handleGuardarCambios = async (e) => {
     e.preventDefault();
     if (!userId) return;
@@ -82,6 +133,30 @@ export default function EditarRenta() {
     setMensajeFeedback(null);
 
     try {
+      const urlsRecienSubidas = [];
+      const loteTs = Date.now();
+
+      for (let i = 0; i < nuevasFotos.length; i++) {
+        const item = nuevasFotos[i];
+        const ext = item.file.name.split('.').pop().toLowerCase() || 'jpg';
+        const path = `${userId}/${loteTs}_edit_${i}.${ext}`;
+
+        const { error: upErr } = await supabase.storage
+          .from('imagenes-maquinaria')
+          .upload(path, item.file, { cacheControl: '3600', upsert: false });
+
+        if (upErr) throw new Error(`Error al subir foto nueva #${i + 1}: ${upErr.message}`);
+
+        const { data: pubData } = supabase.storage
+          .from('imagenes-maquinaria')
+          .getPublicUrl(path);
+
+        if (pubData?.publicUrl) urlsRecienSubidas.push(pubData.publicUrl);
+      }
+
+      const galeriaFinal = [...urlsExistentes, ...urlsRecienSubidas];
+      const portadaFinal = galeriaFinal[0] || null;
+
       const { data, error, status } = await supabase
         .from('productos')
         .update({
@@ -91,7 +166,9 @@ export default function EditarRenta() {
           precio_mes: parseFloat(precioMes) || 0,
           horometro: parseFloat(horometro) || 0,
           peso_kg: parseInt(pesoKg, 10) || 0,
-          ubicacion_almacen: ubicacion.trim()
+          ubicacion_almacen: ubicacion.trim(),
+          foto_url: portadaFinal,
+          galeria_urls: galeriaFinal
         })
         .eq('id', id)
         .eq('id_arrendador', userId)
@@ -108,7 +185,7 @@ export default function EditarRenta() {
         return;
       }
 
-      setMensajeFeedback({ tipo: 'exito', texto: '✅ Especificaciones actualizadas correctamente.' });
+      setMensajeFeedback({ tipo: 'exito', texto: '\u2705 Especificaciones y galer\u00EDa actualizadas correctamente.' });
       setTimeout(() => navigate('/inventario/rentas'), 1000);
     } catch (error) {
       console.error('Error al actualizar:', error);
@@ -142,33 +219,33 @@ export default function EditarRenta() {
   if (loading) {
     return (
       <div style={{ minHeight: '100vh', backgroundColor: colors.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: colors.textMain, fontFamily: 'Arial, sans-serif' }}>
-        <p style={{ fontSize: '18px' }}>⏳ Cargando datos de maquinaria...</p>
+        <p style={{ fontSize: '18px' }}>{"\u23F3"} Cargando datos de maquinaria...</p>
       </div>
     );
   }
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: colors.bg, padding: '30px 16px', fontFamily: 'Arial, sans-serif', boxSizing: 'border-box' }}>
-      <div style={{ maxWidth: '640px', margin: '0 auto', backgroundColor: colors.card, padding: '30px 24px', borderRadius: '10px', border: `1px solid ${colors.inputBorder}`, boxShadow: '0 8px 24px rgba(0,0,0,0.3)' }}>
-        
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+      <div style={{ maxWidth: '680px', margin: '0 auto', backgroundColor: colors.card, padding: '30px 24px', borderRadius: '10px', border: `1px solid ${colors.inputBorder}`, boxShadow: '0 8px 24px rgba(0,0,0,0.3)' }}>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '10px' }}>
           <h1 style={{ color: colors.textMain, fontSize: '22px', margin: 0, fontWeight: 'bold' }}>
-            ✏️ Editar Equipo en Renta
+            {"\u270F\uFE0F"} Editar Equipo en Renta
           </h1>
           <Link to="/inventario/rentas" style={{ color: colors.accent, textDecoration: 'none', fontSize: '14px', fontWeight: 'bold' }}>
-            ← Volver al Inventario
+            {"\u2190"} Volver a Mi Inventario
           </Link>
         </div>
 
         {mensajeFeedback && (
           <div style={{
-            backgroundColor: mensajeFeedback.tipo === 'error' ? colors.errorBg : colors.exitoBg,
-            border: `1px solid ${mensajeFeedback.tipo === 'error' ? colors.errorBorder : colors.exitoBorder}`,
+            backgroundColor: mensajeFeedback.tipo === 'exito' ? colors.exitoBg : colors.errorBg,
+            border: `1px solid ${mensajeFeedback.tipo === 'exito' ? colors.exitoBorder : colors.errorBorder}`,
             color: colors.textMain,
             padding: '12px',
             borderRadius: '6px',
             fontSize: '14px',
-            marginBottom: '20px'
+            marginBottom: '18px'
           }}>
             {mensajeFeedback.texto}
           </div>
@@ -176,45 +253,82 @@ export default function EditarRenta() {
 
         <form onSubmit={handleGuardarCambios} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div>
-            <label style={labelStyle}>Nombre Comercial / Ficha del Equipo:</label>
-            <input 
-              type="text" 
-              value={nombre} 
-              onChange={(e) => setNombre(e.target.value)} 
-              style={inputStyle} 
-              required 
-            />
+            <label style={labelStyle}>Nombre / Modelo del Equipo:</label>
+            <input type="text" value={nombre} onChange={(e) => setNombre(e.target.value)} style={inputStyle} required />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
             <div>
-              <label style={labelStyle}>Horómetro (hrs):</label>
-              <input 
-                type="number" 
-                step="0.1" 
-                value={horometro} 
-                onChange={(e) => setHorometro(e.target.value)} 
-                style={inputStyle} 
-              />
+              <label style={labelStyle}>Hor\u00F3metro Actual (hrs):</label>
+              <input type="number" step="0.1" value={horometro} onChange={(e) => setHorometro(e.target.value)} style={inputStyle} />
             </div>
             <div>
               <label style={labelStyle}>Peso Operativo (Kg):</label>
-              <input 
-                type="number" 
-                value={pesoKg} 
-                onChange={(e) => setPesoKg(e.target.value)} 
-                style={inputStyle} 
-              />
+              <input type="number" value={pesoKg} onChange={(e) => setPesoKg(e.target.value)} style={inputStyle} />
             </div>
           </div>
 
           <div>
-            <label style={labelStyle}>📍 Patio Base / Ubicación de Almacén:</label>
-            <input 
-              type="text" 
-              value={ubicacion} 
-              onChange={(e) => setUbicacion(e.target.value)} 
-              style={inputStyle} 
+            <label style={labelStyle}>Patio Base / Ubicaci\u00F3n de Almac\u00E9n:</label>
+            <input type="text" value={ubicacion} onChange={(e) => setUbicacion(e.target.value)} style={inputStyle} />
+          </div>
+
+          {/* GESTIÓN DE GALERÍA */}
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+              <label style={{ ...labelStyle, marginBottom: 0 }}>{"\uD83D\uDCF8"} Galer\u00EDa de Fotos ({urlsExistentes.length + nuevasFotos.length} / {MAX_FOTOS}):</label>
+            </div>
+
+            {(urlsExistentes.length > 0 || nuevasFotos.length > 0) && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(125px, 1fr))', gap: '10px', marginBottom: '12px' }}>
+                {urlsExistentes.map((url, idx) => (
+                  <div key={url + idx} style={{ position: 'relative', borderRadius: '6px', overflow: 'hidden', border: idx === 0 ? `2px solid ${colors.accent}` : `1px solid ${colors.inputBorder}`, backgroundColor: colors.inputBg }}>
+                    <img src={url} alt={`Foto ${idx + 1}`} style={{ width: '100%', height: '90px', objectFit: 'cover', display: 'block' }} />
+                    {idx === 0 ? (
+                      <span style={{ position: 'absolute', top: '4px', left: '4px', backgroundColor: colors.accent, color: '#1A2332', fontSize: '10px', fontWeight: 'bold', padding: '2px 6px', borderRadius: '4px' }}>
+                        PORTADA
+                      </span>
+                    ) : (
+                      <button type="button" onClick={() => hacerPortadaExistente(idx)} style={{ position: 'absolute', top: '4px', left: '4px', backgroundColor: 'rgba(26,35,50,0.88)', color: colors.textMain, fontSize: '10px', border: `1px solid ${colors.inputBorder}`, padding: '2px 6px', borderRadius: '4px', cursor: 'pointer' }}>
+                        Portada
+                      </button>
+                    )}
+                    <button type="button" onClick={() => quitarExistente(idx)} style={{ position: 'absolute', top: '4px', right: '4px', width: '22px', height: '22px', borderRadius: '50%', border: 'none', backgroundColor: 'rgba(180,40,40,0.9)', color: '#FFF', fontWeight: 'bold', fontSize: '12px', cursor: 'pointer' }}>
+                      \u00D7
+                    </button>
+                  </div>
+                ))}
+
+                {nuevasFotos.map((item, idx) => (
+                  <div key={item.preview} style={{ position: 'relative', borderRadius: '6px', overflow: 'hidden', border: `1px dashed ${colors.accent}`, backgroundColor: colors.inputBg }}>
+                    <img src={item.preview} alt={`Nueva ${idx + 1}`} style={{ width: '100%', height: '90px', objectFit: 'cover', display: 'block' }} />
+                    <span style={{ position: 'absolute', bottom: '4px', left: '4px', backgroundColor: '#1E8E3E', color: '#FFF', fontSize: '10px', fontWeight: 'bold', padding: '1px 5px', borderRadius: '3px' }}>
+                      NUEVA
+                    </span>
+                    <button type="button" onClick={() => quitarNueva(idx)} style={{ position: 'absolute', top: '4px', right: '4px', width: '22px', height: '22px', borderRadius: '50%', border: 'none', backgroundColor: 'rgba(180,40,40,0.9)', color: '#FFF', fontWeight: 'bold', fontSize: '12px', cursor: 'pointer' }}>
+                      \u00D7
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={agregarNuevasFotos}
+              style={{
+                width: '100%',
+                padding: '10px',
+                borderRadius: '6px',
+                border: `1px dashed ${colors.inputBorder}`,
+                backgroundColor: colors.inputBg,
+                color: colors.textSecondary,
+                fontSize: '13px',
+                cursor: 'pointer',
+                boxSizing: 'border-box'
+              }}
             />
           </div>
 
@@ -225,48 +339,32 @@ export default function EditarRenta() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
               <div>
                 <span style={{ fontSize: '12px', color: colors.textSecondary, display: 'block', marginBottom: '4px' }}>Tarifa Hora ($ MXN):</span>
-                <input 
-                  type="number" 
-                  value={precioHora} 
-                  onChange={(e) => setPrecioHora(e.target.value)} 
-                  style={inputStyle} 
-                />
+                <input type="number" value={precioHora} onChange={(e) => setPrecioHora(e.target.value)} style={inputStyle} />
               </div>
               <div>
-                <span style={{ fontSize: '12px', color: colors.accent, display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>Tarifa Día ($ MXN) *:</span>
-                <input 
-                  type="number" 
-                  value={precioDia} 
-                  onChange={(e) => setPrecioDia(e.target.value)} 
-                  style={inputStyle} 
-                  required 
-                />
+                <span style={{ fontSize: '12px', color: colors.accent, display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>Tarifa D\u00EDa ($ MXN) *:</span>
+                <input type="number" value={precioDia} onChange={(e) => setPrecioDia(e.target.value)} style={inputStyle} required />
               </div>
               <div>
                 <span style={{ fontSize: '12px', color: colors.textSecondary, display: 'block', marginBottom: '4px' }}>Tarifa Mes ($ MXN):</span>
-                <input 
-                  type="number" 
-                  value={precioMes} 
-                  onChange={(e) => setPrecioMes(e.target.value)} 
-                  style={inputStyle} 
-                />
+                <input type="number" value={precioMes} onChange={(e) => setPrecioMes(e.target.value)} style={inputStyle} />
               </div>
             </div>
           </div>
 
           <div style={{ display: 'flex', gap: '12px', marginTop: '10px' }}>
-            <button 
-              type="submit" 
-              disabled={submitting} 
-              style={{ 
+            <button
+              type="submit"
+              disabled={submitting}
+              style={{
                 flex: 2,
-                minHeight: '48px', 
-                backgroundColor: colors.accent, 
-                color: '#1A2332', 
-                border: 'none', 
-                borderRadius: '6px', 
-                cursor: submitting ? 'not-allowed' : 'pointer', 
-                fontWeight: 'bold', 
+                minHeight: '48px',
+                backgroundColor: colors.accent,
+                color: '#1A2332',
+                border: 'none',
+                borderRadius: '6px',
+                cursor: submitting ? 'not-allowed' : 'pointer',
+                fontWeight: 'bold',
                 fontSize: '16px',
                 display: 'flex',
                 alignItems: 'center',
@@ -274,21 +372,21 @@ export default function EditarRenta() {
                 gap: '8px'
               }}
             >
-              {submitting ? '⏳ Guardando...' : '💾 Guardar Modificaciones'}
+              {submitting ? '\u23F3 Guardando...' : '\uD83D\uDCBE Guardar Modificaciones'}
             </button>
-            <button 
-              type="button" 
-              onClick={() => navigate('/inventario/rentas')} 
-              style={{ 
+            <button
+              type="button"
+              onClick={() => navigate('/inventario/rentas')}
+              style={{
                 flex: 1,
-                minHeight: '48px', 
-                backgroundColor: 'transparent', 
-                color: colors.textSecondary, 
-                border: `1px solid ${colors.inputBorder}`, 
-                borderRadius: '6px', 
-                cursor: 'pointer', 
-                fontSize: '15px', 
-                fontWeight: 'bold' 
+                minHeight: '48px',
+                backgroundColor: 'transparent',
+                color: colors.textSecondary,
+                border: `1px solid ${colors.inputBorder}`,
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontSize: '15px',
+                fontWeight: 'bold'
               }}
             >
               Cancelar

@@ -4,6 +4,7 @@ import { supabase } from '../supabaseClient';
 
 const NO_IMAGE_PLACEHOLDER = "data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%22500%22%20height%3D%22350%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%23202B3C%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20fill%3D%22%23F4EFE6%22%20dy%3D%22.3em%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2218%22%3ESin%20Imagen%3C%2Ftext%3E%3C%2Fsvg%3E";
 const WHATSAPP_CENTRAL_WERT = '529613233913';
+const WHATSAPP_FORMATEADO = '961 323 3913';
 
 export default function DetalleProducto() {
   const { id } = useParams();
@@ -14,10 +15,13 @@ export default function DetalleProducto() {
   const [proveedor, setProveedor] = useState({
     nombre_empresa: 'Arrendador Protegido Wert',
     verificado: false,
-    municipio_base: 'Tuxtla Gutiérrez, Chiapas'
+    municipio_base: 'Tuxtla Guti\u00E9rrez, Chiapas'
   });
   const [loading, setLoading] = useState(true);
   const [errorCarga, setErrorCarga] = useState(null);
+
+  // Estado de galería estilo Mercado Libre
+  const [indiceActivo, setIndiceActivo] = useState(0);
 
   const [modalidad, setModalidad] = useState('dia');
   const [horasRenta, setHorasRenta] = useState(1);
@@ -25,12 +29,11 @@ export default function DetalleProducto() {
   const [fechaInicio, setFechaInicio] = useState('');
   const [fechaFin, setFechaFin] = useState('');
   const [horaInicioServicio] = useState('08:00');
-  const [mostrarVideo, setMostrarVideo] = useState(false);
 
   const [nuevaPregunta, setNuevaPregunta] = useState('');
   const [preguntas, setPreguntas] = useState([
-    { texto: '¿El precio incluye combustible o va por mi cuenta?', respuesta: 'El equipo se entrega con tanque lleno y se devuelve en el mismo estado. El combustible corre por cuenta de la obra contratante.' },
-    { texto: '¿Cómo se coordina la entrega y el contacto con el dueño?', respuesta: 'Por seguridad anti-extorsión, los datos directos y ubicación de patio se liberan únicamente tras validar identidad (KYC) y confirmar la reserva.' }
+    { texto: '\u00BFEl precio incluye combustible o va por mi cuenta?', respuesta: 'El equipo se entrega con tanque lleno y se devuelve en el mismo estado. El combustible corre por cuenta de la obra contratante.' },
+    { texto: '\u00BFC\u00F3mo se coordina la entrega y el contacto con el due\u00F1o?', respuesta: 'Por seguridad anti-extorsi\u00F3n, los datos directos y ubicaci\u00F3n de patio se liberan \u00FAnicamente tras validar identidad (KYC) y confirmar la reserva.' }
   ]);
 
   const colors = {
@@ -58,6 +61,7 @@ export default function DetalleProducto() {
       try {
         setLoading(true);
         setErrorCarga(null);
+        setIndiceActivo(0);
 
         const { data: productoData, error: prodError } = await supabase
           .from('productos')
@@ -66,7 +70,7 @@ export default function DetalleProducto() {
           .maybeSingle();
 
         if (prodError) throw prodError;
-        if (!productoData) throw new Error('El equipo solicitado no existe o fue retirado del catálogo.');
+        if (!productoData) throw new Error('El equipo solicitado no existe o fue retirado del cat\u00E1logo.');
 
         if (!montado) return;
         setEquipo(productoData);
@@ -75,7 +79,6 @@ export default function DetalleProducto() {
         setPropietarioId(idDueno || null);
 
         if (idDueno) {
-          // Consulta exclusivamente la vista pública blindada (cero teléfono, cero RFC, cero dirección exacta)
           const { data: perfilData, error: perfilError } = await supabase
             .from('vista_proveedores_publica')
             .select('nombre_empresa, verificado, municipio_base')
@@ -86,14 +89,14 @@ export default function DetalleProducto() {
             setProveedor({
               nombre_empresa: perfilData.nombre_empresa || 'Arrendador Afiliado',
               verificado: Boolean(perfilData.verificado),
-              municipio_base: perfilData.municipio_base || 'Tuxtla Gutiérrez, Chiapas'
+              municipio_base: perfilData.municipio_base || 'Tuxtla Guti\u00E9rrez, Chiapas'
             });
           }
         }
       } catch (err) {
         if (montado) {
           console.error("Error al cargar ficha:", err);
-          setErrorCarga(err.message || "Fallo de conexión al cargar el activo.");
+          setErrorCarga(err.message || "Fallo de conexi\u00F3n al cargar el activo.");
         }
       } finally {
         if (montado) setLoading(false);
@@ -110,7 +113,7 @@ export default function DetalleProducto() {
   if (loading) {
     return (
       <div style={{ padding: '80px 20px', textAlign: 'center', color: colors.textMain, backgroundColor: colors.bg, minHeight: '100vh', fontFamily: 'Arial, sans-serif' }}>
-        <p style={{ fontSize: '18px' }}>⏳ Verificando ficha técnica y protocolo de custodia...</p>
+        <p style={{ fontSize: '18px' }}>{"\u23F3"} Verificando ficha t\u00E9cnica y galer\u00EDa del activo...</p>
       </div>
     );
   }
@@ -124,11 +127,50 @@ export default function DetalleProducto() {
           onClick={() => navigate('/')}
           style={{ minHeight: '48px', backgroundColor: colors.accent, color: '#1A2332', padding: '0 24px', border: 'none', borderRadius: '6px', fontWeight: 'bold', fontSize: '15px', cursor: 'pointer' }}
         >
-          Volver al Catálogo Principal
+          Volver al Cat\u00E1logo Principal
         </button>
       </div>
     );
   }
+
+  // Construcción unificada de medios (galería completa + fallback a foto_url + video opcional)
+  const fotosCrudas = Array.isArray(equipo.galeria_urls) && equipo.galeria_urls.length > 0
+    ? equipo.galeria_urls
+    : equipo.foto_url ? [equipo.foto_url] : [];
+
+  const fotosLimpias = fotosCrudas.filter(Boolean);
+  const itemsMedia = fotosLimpias.map((url, idx) => ({
+    tipo: 'imagen',
+    url,
+    etiqueta: `Foto ${idx + 1}`
+  }));
+
+  if (equipo.video_url) {
+    itemsMedia.push({
+      tipo: 'video',
+      url: equipo.video_url,
+      etiqueta: 'Video'
+    });
+  }
+
+  if (itemsMedia.length === 0) {
+    itemsMedia.push({
+      tipo: 'imagen',
+      url: NO_IMAGE_PLACEHOLDER,
+      etiqueta: 'Sin imagen'
+    });
+  }
+
+  const indiceSeguro = indiceActivo < itemsMedia.length ? indiceActivo : 0;
+  const mediaActual = itemsMedia[indiceSeguro];
+
+  const irAnterior = () => {
+    setIndiceActivo((prev) => (prev - 1 + itemsMedia.length) % itemsMedia.length);
+  };
+
+  const irSiguiente = () => {
+    setIndiceActivo((prev) => (prev + 1) % itemsMedia.length);
+  };
 
   const precioHora = Number(equipo.precio_hora || 0);
   const precioDia = Number(equipo.precio_dia || 0);
@@ -154,9 +196,9 @@ export default function DetalleProducto() {
     ? `${horasRenta} hr(s) el ${fechaInicio || 'Fecha pendiente'} a las ${horaInicioServicio}`
     : modalidad === 'mes'
     ? `${mesesRenta} mes(es) desde el ${fechaInicio || 'Fecha pendiente'}`
-    : `${unidadesCalculadas} día(s) [${fechaInicio || 'Inicio'} al ${fechaFin || 'Fin'}]`;
+    : `${unidadesCalculadas} d\u00EDa(s) [${fechaInicio || 'Inicio'} al ${fechaFin || 'Fin'}]`;
 
-  const zonaOperativaPublica = proveedor.municipio_base || 'Tuxtla Gutiérrez, Chiapas';
+  const zonaOperativaPublica = proveedor.municipio_base || 'Tuxtla Guti\u00E9rrez, Chiapas';
 
   const iniciarRentaSegura = () => {
     navigate('/checkout/flete', {
@@ -172,15 +214,14 @@ export default function DetalleProducto() {
     });
   };
 
-  // Enruta exclusivamente a la Central de Custodia Wert para filtrar prospectos antes de contactar al dueño
   const generarMensajeWhatsApp = () => {
-    const texto = `Hola Central Industrias Wert, solicito validación de disponibilidad para el siguiente equipo:\n\n` +
-      `🆔 *Folio Activo:* #${equipo.id}\n` +
-      `🚜 *Equipo:* ${equipo.nombre}\n` +
-      `📍 *Zona Base:* ${zonaOperativaPublica}\n` +
-      `⏱️ *Periodo Estimado:* ${periodoTexto}\n` +
-      `💰 *Subtotal Cotizado:* $${costoRentaTotal.toLocaleString('es-MX')} MXN\n\n` +
-      `Deseo iniciar el filtro de validación para confirmar disponibilidad.`;
+    const texto = `Hola Central Industrias Wert, solicito validaci\u00F3n de disponibilidad para el siguiente equipo:\n\n` +
+      `\uD83C\uDD94 *Folio Activo:* #${equipo.id}\n` +
+      `\uD83D\uDE9C *Equipo:* ${equipo.nombre}\n` +
+      `\uD83D\uDCCD *Zona Base:* ${zonaOperativaPublica}\n` +
+      `\u23F1\uFE0F *Periodo Estimado:* ${periodoTexto}\n` +
+      `\uD83D\uDCB0 *Subtotal Cotizado:* $${costoRentaTotal.toLocaleString('es-MX')} MXN\n\n` +
+      `Deseo iniciar el filtro de validaci\u00F3n para confirmar disponibilidad.`;
 
     return `https://wa.me/${WHATSAPP_CENTRAL_WERT}?text=${encodeURIComponent(texto)}`;
   };
@@ -189,7 +230,7 @@ export default function DetalleProducto() {
     e.preventDefault();
     if (!nuevaPregunta.trim()) return;
     setPreguntas(prev => [
-      { texto: nuevaPregunta.trim(), respuesta: 'Consulta recibida por Central Wert. Validaremos el dato técnico directamente con el propietario manteniendo su privacidad.' },
+      { texto: nuevaPregunta.trim(), respuesta: 'Consulta recibida por Central Wert. Validaremos el dato t\u00E9cnico directamente con el propietario manteniendo su privacidad.' },
       ...prev
     ]);
     setNuevaPregunta('');
@@ -197,13 +238,13 @@ export default function DetalleProducto() {
 
   return (
     <div style={{ backgroundColor: colors.bg, minHeight: '100vh', color: colors.textMain, fontFamily: 'Arial, sans-serif', padding: '30px 16px', boxSizing: 'border-box' }}>
-      <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+      <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
 
         {/* BREADCRUMB */}
-        <div style={{ fontSize: '14px', color: colors.textSecondary, marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ fontSize: '14px', color: colors.textSecondary, marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <Link to="/" style={{ color: colors.accent, textDecoration: 'none', fontWeight: 'bold' }}>Inicio</Link>
           <span>/</span>
-          <span>Catálogo</span>
+          <span>Cat\u00E1logo</span>
           <span>/</span>
           <span style={{ color: colors.textMain }}>{equipo.nombre}</span>
         </div>
@@ -212,7 +253,7 @@ export default function DetalleProducto() {
         <div style={{ marginBottom: '24px' }}>
           {proveedor.verificado ? (
             <div style={{ backgroundColor: colors.goldBg, border: `2px solid ${colors.goldBorder}`, borderRadius: '8px', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '14px' }}>
-              <span style={{ fontSize: '28px' }}>🛡️</span>
+              <span style={{ fontSize: '28px' }}>{"\uD83D\uDEE1\uFE0F"}</span>
               <div>
                 <h3 style={{ margin: 0, color: colors.goldText, fontSize: '16px', fontWeight: 'bold' }}>
                   Proveedor Verificado y Resguardado por Industrias Wert
@@ -225,47 +266,81 @@ export default function DetalleProducto() {
           ) : (
             <div style={{ backgroundColor: colors.warnBg, border: `2px solid ${colors.warnBorder}`, borderRadius: '8px', padding: '16px 20px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-                <span style={{ fontSize: '24px' }}>🔒</span>
+                <span style={{ fontSize: '24px' }}>{"\uD83D\uDD12"}</span>
                 <h3 style={{ margin: 0, color: colors.warnText, fontSize: '15px', fontWeight: 'bold' }}>
-                  Operación con Privacidad Protegida y Custodia Intermedia
+                  Operaci\u00F3n con Privacidad Protegida y Custodia Intermedia
                 </h3>
               </div>
               <p style={{ margin: '0 0 10px 0', fontSize: '13px', color: colors.textSecondary, lineHeight: '1.4' }}>
-                Para seguridad del propietario, el teléfono directo y la ubicación exacta del patio permanecen cifrados hasta que el solicitante acredite identidad (KYC) y formalice la orden de renta.
+                Para seguridad del propietario, el tel\u00E9fono directo y la ubicaci\u00F3n exacta del patio permanecen cifrados hasta que el solicitante acredite identidad (KYC) y formalice la orden de renta.
               </p>
               <div style={{ backgroundColor: colors.cardInner, padding: '10px 14px', borderRadius: '6px', border: `1px solid ${colors.inputBorder}`, fontSize: '12px', color: colors.textSecondary, lineHeight: '1.4' }}>
-                ⚖️ <strong>Cláusula de Deslinde Legal:</strong> Industrias Wert funge estrictamente como plataforma tecnológica de intermediación y custodia. No asume responsabilidad civil, mercantil ni penal, solidaria o subsidiaria, por vicios ocultos de maquinaria o siniestros en obra.
+                {"\u2696\uFE0F"} <strong>Cl\u00E1usula de Deslinde Legal:</strong> Industrias Wert funge estrictamente como plataforma tecnol\u00F3gica de intermediaci\u00F3n y custodia. No asume responsabilidad civil, mercantil ni penal, solidaria o subsidiaria, por vicios ocultos de maquinaria o siniestros en obra.
               </div>
             </div>
           )}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '30px', alignItems: 'start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '28px', alignItems: 'start' }}>
 
-          {/* MULTIMEDIA */}
-          <div>
-            <div style={{ width: '100%', height: '350px', backgroundColor: colors.card, borderRadius: '8px', border: `1px solid ${colors.inputBorder}`, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
-              {mostrarVideo ? (
-                equipo.video_url ? (
-                  <video src={equipo.video_url} controls style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                ) : (
-                  <div style={{ textAlign: 'center', padding: '20px' }}>
-                    <span style={{ fontSize: '48px' }}>🎥</span>
-                    <p style={{ margin: '12px 0 0 0', color: colors.accent, fontWeight: 'bold', fontSize: '16px' }}>Sin video operativo disponible</p>
-                    <p style={{ color: colors.textSecondary, fontSize: '13px', margin: '6px 0 16px 0' }}>El arrendador aún no ha cargado la demostración funcional en video.</p>
+          {/* GALERÍA VERTICAL ESTILO MERCADO LIBRE */}
+          <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+            {/* Tira vertical de miniaturas */}
+            {itemsMedia.length > 1 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '380px', overflowY: 'auto', paddingRight: '2px', flexShrink: 0 }}>
+                {itemsMedia.map((item, idx) => {
+                  const activa = idx === indiceSeguro;
+                  return (
                     <button
+                      key={item.url + idx}
                       type="button"
-                      onClick={() => setMostrarVideo(false)}
-                      style={{ minHeight: '44px', padding: '0 16px', backgroundColor: colors.inputBg, color: colors.textMain, border: `1px solid ${colors.inputBorder}`, borderRadius: '6px', cursor: 'pointer', fontSize: '14px' }}
+                      onMouseEnter={() => setIndiceActivo(idx)}
+                      onClick={() => setIndiceActivo(idx)}
+                      title={item.etiqueta}
+                      style={{
+                        width: '56px',
+                        height: '56px',
+                        padding: 0,
+                        borderRadius: '6px',
+                        overflow: 'hidden',
+                        border: activa ? `2px solid ${colors.accent}` : `1px solid ${colors.inputBorder}`,
+                        backgroundColor: colors.cardInner,
+                        cursor: 'pointer',
+                        position: 'relative',
+                        flexShrink: 0,
+                        boxShadow: activa ? '0 0 0 2px rgba(229, 138, 60, 0.25)' : 'none'
+                      }}
                     >
-                      ← \u2190 Volver a Fotografía
+                      {item.tipo === 'video' ? (
+                        <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: colors.accent, fontSize: '18px' }}>
+                          <span>{"\u25B6\uFE0F"}</span>
+                          <span style={{ fontSize: '9px', color: colors.textSecondary, marginTop: '2px' }}>VIDEO</span>
+                        </div>
+                      ) : (
+                        <img
+                          src={item.url}
+                          alt={item.etiqueta}
+                          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = NO_IMAGE_PLACEHOLDER;
+                          }}
+                        />
+                      )}
                     </button>
-                  </div>
-                )
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Visor Principal Grande */}
+            <div style={{ flex: 1, height: '380px', backgroundColor: colors.card, borderRadius: '8px', border: `1px solid ${colors.inputBorder}`, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
+              {mediaActual.tipo === 'video' ? (
+                <video src={mediaActual.url} controls style={{ width: '100%', height: '100%', objectFit: 'contain', backgroundColor: '#000' }} />
               ) : (
                 <img
-                  src={equipo.foto_url || NO_IMAGE_PLACEHOLDER}
-                  alt={equipo.nombre}
+                  src={mediaActual.url}
+                  alt={`${equipo.nombre} - ${mediaActual.etiqueta}`}
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   onError={(e) => {
                     e.currentTarget.onerror = null;
@@ -273,23 +348,72 @@ export default function DetalleProducto() {
                   }}
                 />
               )}
-            </div>
 
-            <div style={{ display: 'flex', gap: '10px', marginTop: '12px' }}>
-              <button
-                type="button"
-                onClick={() => setMostrarVideo(false)}
-                style={{ flex: 1, minHeight: '44px', backgroundColor: !mostrarVideo ? colors.accent : colors.card, color: !mostrarVideo ? '#1A2332' : colors.textMain, border: `1px solid ${colors.inputBorder}`, borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}
-              >
-                📸 Fotografía
-              </button>
-              <button
-                type="button"
-                onClick={() => setMostrarVideo(true)}
-                style={{ flex: 1, minHeight: '44px', backgroundColor: mostrarVideo ? colors.accent : colors.card, color: mostrarVideo ? '#1A2332' : colors.textMain, border: `1px solid ${colors.inputBorder}`, borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}
-              >
-                🎥 Video en Patio
-              </button>
+              {/* Contador de fotos estilo Mercado Libre */}
+              {itemsMedia.length > 1 && (
+                <>
+                  <span style={{
+                    position: 'absolute',
+                    top: '10px',
+                    right: '10px',
+                    backgroundColor: 'rgba(26, 35, 50, 0.85)',
+                    color: colors.textMain,
+                    fontSize: '12px',
+                    fontWeight: 'bold',
+                    padding: '4px 10px',
+                    borderRadius: '12px',
+                    border: `1px solid ${colors.inputBorder}`
+                  }}>
+                    {indiceSeguro + 1} / {itemsMedia.length}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={irAnterior}
+                    aria-label="Foto anterior"
+                    style={{
+                      position: 'absolute',
+                      left: '10px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      width: '36px',
+                      height: '36px',
+                      borderRadius: '50%',
+                      border: `1px solid ${colors.inputBorder}`,
+                      backgroundColor: 'rgba(26, 35, 50, 0.85)',
+                      color: colors.textMain,
+                      fontSize: '18px',
+                      fontWeight: 'bold',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {"\u2039"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={irSiguiente}
+                    aria-label="Foto siguiente"
+                    style={{
+                      position: 'absolute',
+                      right: '10px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      width: '36px',
+                      height: '36px',
+                      borderRadius: '50%',
+                      border: `1px solid ${colors.inputBorder}`,
+                      backgroundColor: 'rgba(26, 35, 50, 0.85)',
+                      color: colors.textMain,
+                      fontSize: '18px',
+                      fontWeight: 'bold',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {"\u203A"}
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
@@ -301,16 +425,16 @@ export default function DetalleProducto() {
 
             <div style={{ backgroundColor: colors.card, padding: '16px', borderRadius: '8px', border: `1px solid ${colors.inputBorder}`, marginBottom: '18px' }}>
               <h3 style={{ margin: '0 0 6px 0', color: colors.accent, fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                📍 Zona de Cobertura y Horómetro
+                {"\uD83D\uDCCD"} Zona de Cobertura y Hor\u00F3metro
               </h3>
               <p style={{ margin: 0, fontSize: '14px', color: colors.textSecondary, lineHeight: '1.5' }}>
                 Zona operativa: <strong style={{ color: colors.textMain }}>{zonaOperativaPublica}</strong>.<br />
-                Patio exacto: <strong style={{ color: colors.goldText }}>🔒 Ubicación exacta protegida hasta confirmar renta</strong>.<br />
-                Horómetro reportado: <strong style={{ color: colors.textMain }}>{equipo.horometro ? `${Number(equipo.horometro).toLocaleString('es-MX')} hrs` : 'No especificado'}</strong>.
+                Patio exacto: <strong style={{ color: colors.goldText }}>{"\uD83D\uDD12"} Ubicaci\u00F3n exacta protegida hasta confirmar renta</strong>.<br />
+                Hor\u00F3metro reportado: <strong style={{ color: colors.textMain }}>{equipo.horometro ? `${Number(equipo.horometro).toLocaleString('es-MX')} hrs` : 'No especificado'}</strong>.
               </p>
             </div>
 
-            <h3 style={{ margin: '0 0 10px 0', color: colors.textMain, fontSize: '16px' }}>Ficha Técnica de Maquinaria:</h3>
+            <h3 style={{ margin: '0 0 10px 0', color: colors.textMain, fontSize: '16px' }}>Ficha T\u00E9cnica de Maquinaria:</h3>
             <table style={{ width: '100%', fontSize: '14px', borderCollapse: 'collapse' }}>
               <tbody>
                 <tr style={{ borderBottom: `1px solid ${colors.cardLight}` }}>
@@ -322,7 +446,7 @@ export default function DetalleProducto() {
                 <tr style={{ borderBottom: `1px solid ${colors.cardLight}` }}>
                   <td style={{ padding: '10px 0', color: colors.textSecondary }}>Dimensiones para Flete:</td>
                   <td style={{ padding: '10px 0', fontWeight: 'bold', color: colors.textMain }}>
-                    {equipo.largo_metros || 0}m × {equipo.ancho_metros || 0}m × {equipo.alto_metros || 0}m
+                    {equipo.largo_metros || 0}m \u00D7 {equipo.ancho_metros || 0}m \u00D7 {equipo.alto_metros || 0}m
                   </td>
                 </tr>
                 <tr style={{ borderBottom: `1px solid ${colors.cardLight}` }}>
@@ -336,10 +460,10 @@ export default function DetalleProducto() {
 
             <div style={{ marginTop: '18px', backgroundColor: colors.cardInner, padding: '14px', borderRadius: '6px', border: `1px solid ${colors.inputBorder}` }}>
               <h4 style={{ margin: '0 0 6px 0', fontSize: '13px', color: colors.accent, textTransform: 'uppercase' }}>
-                📋 Condiciones Operativas y Protocolo de Entrega
+                {"\uD83D\uDCCB"} Condiciones Operativas y Protocolo de Entrega
               </h4>
               <p style={{ margin: 0, fontSize: '13px', color: colors.textSecondary, lineHeight: '1.4' }}>
-                Ningún equipo abandona patio sin validación documental previa del solicitante (INE, comprobante de domicilio y ubicación de obra) y confirmación de pago en custodia.
+                Ning\u00FAn equipo abandona patio sin validaci\u00F3n documental previa del solicitante (INE, comprobante de domicilio y ubicaci\u00F3n de obra) y confirmaci\u00F3n de pago en custodia.
               </p>
             </div>
           </div>
@@ -347,14 +471,14 @@ export default function DetalleProducto() {
           {/* CALCULADORA DE COSTOS Y RESERVA */}
           <div style={{ backgroundColor: colors.card, border: `1px solid ${colors.inputBorder}`, borderRadius: '10px', padding: '22px' }}>
             <label style={{ fontSize: '13px', color: colors.textSecondary, display: 'block', marginBottom: '10px', fontWeight: 'bold', textTransform: 'uppercase' }}>
-              Modalidad de Cotización:
+              Modalidad de Cotizaci\u00F3n:
             </label>
 
             <div style={{ display: 'flex', gap: '8px', marginBottom: '18px' }}>
               {[
-                { key: 'hora', label: '⏱️ Por Hora' },
-                { key: 'dia', label: '📅 Por Día' },
-                { key: 'mes', label: '🗓️ Por Mes' }
+                { key: 'hora', label: '\u23F1\uFE0F Por Hora' },
+                { key: 'dia', label: '\uD83D\uDCC5 Por D\u00EDa' },
+                { key: 'mes', label: '\uD83D\uDDD3\uFE0F Por Mes' }
               ].map(m => (
                 <button
                   key={m.key}
@@ -418,7 +542,7 @@ export default function DetalleProducto() {
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: '13px', color: colors.textSecondary, display: 'block', marginBottom: '4px' }}>Fecha de Término:</label>
+                  <label style={{ fontSize: '13px', color: colors.textSecondary, display: 'block', marginBottom: '4px' }}>Fecha de T\u00E9rmino:</label>
                   <input
                     type="date"
                     min={fechaInicio || undefined}
@@ -461,7 +585,7 @@ export default function DetalleProducto() {
                   ${costoRentaTotal.toLocaleString('es-MX')} MXN
                 </span>
               </div>
-              <p style={{ margin: '6px 0 0 0', fontSize: '11px', color: colors.textSecondary }}>* Requiere validación de identidad (KYC) en el siguiente paso.</p>
+              <p style={{ margin: '6px 0 0 0', fontSize: '11px', color: colors.textSecondary }}>* Requiere validaci\u00F3n de identidad (KYC) en el siguiente paso.</p>
             </div>
 
             <button
@@ -485,7 +609,7 @@ export default function DetalleProducto() {
                 boxSizing: 'border-box'
               }}
             >
-              🔒 Rentar con Custodia WERT (Garantía SPEI) →
+              {"\uD83D\uDD12"} Rentar con Custodia WERT (Garant\u00EDa SPEI) {"\u2192"}
             </button>
 
             <a
@@ -509,7 +633,7 @@ export default function DetalleProducto() {
                 boxSizing: 'border-box'
               }}
             >
-              🛡️ Verificar Disponibilidad vía Central Wert (WhatsApp)
+              {"\uD83D\uDCAC"} Soporte y Disponibilidad Wert ({WHATSAPP_FORMATEADO})
             </a>
           </div>
         </div>
@@ -519,7 +643,7 @@ export default function DetalleProducto() {
         {/* PREGUNTAS FRECUENTES */}
         <div style={{ maxWidth: '850px' }}>
           <h2 style={{ color: colors.textMain, margin: '0 0 16px 0', fontSize: '18px' }}>
-            💬 Preguntas Técnicas y Soporte en Obra
+            {"\uD83D\uDCAC"} Preguntas T\u00E9cnicas y Soporte en Obra
           </h2>
 
           <form onSubmit={manejarPregunta} style={{ display: 'flex', gap: '10px', marginBottom: '25px', flexWrap: 'wrap' }}>
@@ -542,10 +666,10 @@ export default function DetalleProducto() {
             {preguntas.map((p, index) => (
               <div key={index} style={{ backgroundColor: colors.card, padding: '16px', borderRadius: '6px', border: `1px solid ${colors.inputBorder}` }}>
                 <p style={{ margin: '0 0 6px 0', color: colors.textMain, fontWeight: 'bold', fontSize: '14px' }}>
-                  ❓ {p.texto}
+                  {"\u2753"} {p.texto}
                 </p>
                 <p style={{ margin: 0, color: colors.textSecondary, fontSize: '13px', lineHeight: '1.4' }}>
-                  ↳ {p.respuesta}
+                  {"\u21B3"} {p.respuesta}
                 </p>
               </div>
             ))}

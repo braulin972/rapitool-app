@@ -17,6 +17,7 @@ L.Icon.Default.mergeOptions({
 });
 
 const CENTRO_CHIAPAS = [16.7528, -93.1152];
+const MAX_FOTOS = 8;
 
 function ControladorCentro({ posicion }) {
   const map = useMap();
@@ -33,18 +34,18 @@ export default function AgregarRenta() {
   const [marca, setMarca] = useState('');
   const [modelo, setModelo] = useState('');
   const [horometro, setHorometro] = useState('');
-  const [imagenArchivo, setImagenArchivo] = useState(null);
-  
+  const [imagenesSeleccionadas, setImagenesSeleccionadas] = useState([]);
+
   const [precioHora, setPrecioHora] = useState('');
   const [precioDia, setPrecioDia] = useState('');
   const [precioMes, setPrecioMes] = useState('');
-  
+
   const [pesoKg, setPesoKg] = useState('');
   const [largoMetros, setLargoMetros] = useState('');
   const [anchoMetros, setAnchoMetros] = useState('');
   const [altoMetros, setAltoMetros] = useState('');
 
-  const [direccion, setDireccion] = useState('Tuxtla Gutiérrez, Chiapas');
+  const [direccion, setDireccion] = useState('Tuxtla Guti\u00E9rrez, Chiapas');
   const [posicion, setPosicion] = useState(CENTRO_CHIAPAS);
 
   const [loading, setLoading] = useState(false);
@@ -83,6 +84,12 @@ export default function AgregarRenta() {
     return () => { montado = false; };
   }, [navigate]);
 
+  useEffect(() => {
+    return () => {
+      imagenesSeleccionadas.forEach((item) => URL.revokeObjectURL(item.preview));
+    };
+  }, [imagenesSeleccionadas]);
+
   function MonitorClickMapa() {
     useMapEvents({
       click(e) {
@@ -94,6 +101,52 @@ export default function AgregarRenta() {
     return null;
   }
 
+  const manejarSeleccionArchivos = (e) => {
+    const archivos = Array.from(e.target.files || []);
+    if (!archivos.length) return;
+
+    setErrorFeedback(null);
+    const espaciosDisponibles = MAX_FOTOS - imagenesSeleccionadas.length;
+    if (espaciosDisponibles <= 0) {
+      setErrorFeedback(`M\u00E1ximo ${MAX_FOTOS} fotograf\u00EDas por equipo.`);
+      return;
+    }
+
+    const validos = [];
+    for (const file of archivos.slice(0, espaciosDisponibles)) {
+      if (file.size > 5 * 1024 * 1024) {
+        setErrorFeedback(`La imagen "${file.name}" supera los 5 MB permitidos.`);
+        continue;
+      }
+      validos.push({
+        file,
+        preview: URL.createObjectURL(file)
+      });
+    }
+
+    setImagenesSeleccionadas((prev) => [...prev, ...validos]);
+    e.target.value = '';
+  };
+
+  const eliminarFoto = (idx) => {
+    setImagenesSeleccionadas((prev) => {
+      const copia = [...prev];
+      if (copia[idx]) URL.revokeObjectURL(copia[idx].preview);
+      copia.splice(idx, 1);
+      return copia;
+    });
+  };
+
+  const moverAPortada = (idx) => {
+    if (idx === 0) return;
+    setImagenesSeleccionadas((prev) => {
+      const copia = [...prev];
+      const [elegida] = copia.splice(idx, 1);
+      copia.unshift(elegida);
+      return copia;
+    });
+  };
+
   const handleSubirMaquinaria = async (e) => {
     e.preventDefault();
     if (!userId) return;
@@ -102,29 +155,37 @@ export default function AgregarRenta() {
     setLoading(true);
 
     try {
-      let urlImagenFinal = null;
+      const urlsSubidas = [];
 
-      if (imagenArchivo) {
-        const fileExt = imagenArchivo.name.split('.').pop().toLowerCase();
-        const cleanFileName = `${userId}/${Date.now()}.${fileExt}`;
+      if (imagenesSeleccionadas.length > 0) {
+        const loteTimestamp = Date.now();
+        for (let i = 0; i < imagenesSeleccionadas.length; i++) {
+          const item = imagenesSeleccionadas[i];
+          const fileExt = item.file.name.split('.').pop().toLowerCase() || 'jpg';
+          const cleanFileName = `${userId}/${loteTimestamp}_${i}.${fileExt}`;
 
-        const { error: uploadError } = await supabase.storage
-          .from('imagenes-maquinaria')
-          .upload(cleanFileName, imagenArchivo, {
-            cacheControl: '3600',
-            upsert: false
-          });
+          const { error: uploadError } = await supabase.storage
+            .from('imagenes-maquinaria')
+            .upload(cleanFileName, item.file, {
+              cacheControl: '3600',
+              upsert: false
+            });
 
-        if (uploadError) {
-          throw new Error(`No se pudo subir la fotografía (${uploadError.message}). Verifica que pese menos de 5 MB.`);
+          if (uploadError) {
+            throw new Error(`No se pudo subir la foto #${i + 1} (${uploadError.message}). Verifica que pese menos de 5 MB.`);
+          }
+
+          const { data: publicUrlData } = supabase.storage
+            .from('imagenes-maquinaria')
+            .getPublicUrl(cleanFileName);
+
+          if (publicUrlData?.publicUrl) {
+            urlsSubidas.push(publicUrlData.publicUrl);
+          }
         }
-
-        const { data: publicUrlData } = supabase.storage
-          .from('imagenes-maquinaria')
-          .getPublicUrl(cleanFileName);
-        urlImagenFinal = publicUrlData?.publicUrl || null;
       }
 
+      const urlPortada = urlsSubidas[0] || null;
       const pesoNum = parseInt(pesoKg, 10) || 0;
 
       const { error } = await supabase
@@ -141,7 +202,8 @@ export default function AgregarRenta() {
             ancho_metros: parseFloat(anchoMetros) || 0,
             alto_metros: parseFloat(altoMetros) || 0,
             ubicacion_almacen: direccion.trim(),
-            foto_url: urlImagenFinal,
+            foto_url: urlPortada,
+            galeria_urls: urlsSubidas,
             horometro: parseFloat(horometro) || 0,
             pausado: false,
             activo: true,
@@ -204,18 +266,18 @@ export default function AgregarRenta() {
 
   return (
     <div style={{ backgroundColor: colors.bg, minHeight: '100vh', padding: '30px 16px', fontFamily: 'Arial, sans-serif', boxSizing: 'border-box' }}>
-      <div style={{ maxWidth: '640px', margin: '0 auto', backgroundColor: colors.card, padding: '30px 24px', borderRadius: '10px', border: `1px solid ${colors.inputBorder}`, boxShadow: '0 8px 24px rgba(0,0,0,0.3)' }}>
-        
+      <div style={{ maxWidth: '680px', margin: '0 auto', backgroundColor: colors.card, padding: '30px 24px', borderRadius: '10px', border: `1px solid ${colors.inputBorder}`, boxShadow: '0 8px 24px rgba(0,0,0,0.3)' }}>
+
         <h1 style={{ color: colors.textMain, fontSize: '22px', margin: '0 0 6px 0', textAlign: 'center', fontWeight: 'bold' }}>
-          🚜 Alta de Maquinaria y Equipos
+          {"\uD83D\uDE9C"} Alta de Maquinaria y Equipos
         </h1>
         <p style={{ color: colors.textSecondary, fontSize: '14px', textAlign: 'center', margin: '0 0 24px 0', lineHeight: '1.4' }}>
-          Registra el equipo con sus especificaciones técnicas y tarifas de renta para clientes en Chiapas.
+          Registra el equipo con sus especificaciones t\u00E9cnicas y galer\u00EDa fotogr\u00E1fica para clientes en Chiapas.
         </p>
 
         {errorFeedback && (
           <div style={{ backgroundColor: colors.errorBg, border: `1px solid ${colors.errorBorder}`, color: colors.textMain, padding: '12px', borderRadius: '6px', fontSize: '14px', marginBottom: '20px' }}>
-            ⚠️ {errorFeedback}
+            {"\u26A0\uFE0F"} {errorFeedback}
           </div>
         )}
 
@@ -226,12 +288,12 @@ export default function AgregarRenta() {
               <option value="">-- Selecciona el tipo de equipo --</option>
               <option value="Excavadora">Excavadora</option>
               <option value="Retroexcavadora">Retroexcavadora</option>
-              <option value="Camión de Volteo">Camión de Volteo</option>
+              <option value="Cami\u00F3n de Volteo">Cami\u00F3n de Volteo</option>
               <option value="Vibrocompactador">Vibrocompactador</option>
               <option value="Motoniveladora">Motoniveladora</option>
               <option value="Tractor de Orugas">Tractor de Orugas</option>
               <option value="Minicargador">Minicargador</option>
-              <option value="Torre de Iluminación">Torre de Iluminación / Generador</option>
+              <option value="Torre de Iluminaci\u00F3n">Torre de Iluminaci\u00F3n / Generador</option>
             </select>
           </div>
 
@@ -248,7 +310,7 @@ export default function AgregarRenta() {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
             <div>
-              <label style={labelStyle}>Horómetro Actual (hrs):</label>
+              <label style={labelStyle}>Hor\u00F3metro Actual (hrs):</label>
               <input style={inputStyle} type="number" step="0.1" placeholder="Ej. 4250.5" value={horometro} onChange={(e) => setHorometro(e.target.value)} required />
             </div>
             <div>
@@ -257,12 +319,22 @@ export default function AgregarRenta() {
             </div>
           </div>
 
+          {/* GALERÍA MÚLTIPLE DE FOTOS */}
           <div>
-            <label style={labelStyle}>Fotografía del Equipo (Inspección Visual):</label>
-            <input 
-              type="file" 
-              accept="image/*" 
-              onChange={(e) => setImagenArchivo(e.target.files[0] || null)}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+              <label style={{ ...labelStyle, marginBottom: 0 }}>
+                {"\uD83D\uDCF8"} Galer\u00EDa de Fotograf\u00EDas (Hasta {MAX_FOTOS} fotos):
+              </label>
+              <span style={{ fontSize: '12px', color: colors.accent, fontWeight: 'bold' }}>
+                {imagenesSeleccionadas.length} / {MAX_FOTOS} seleccionadas
+              </span>
+            </div>
+
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={manejarSeleccionArchivos}
               style={{
                 width: '100%',
                 padding: '12px',
@@ -273,12 +345,96 @@ export default function AgregarRenta() {
                 fontSize: '14px',
                 cursor: 'pointer',
                 boxSizing: 'border-box'
-              }} 
+              }}
             />
+            <p style={{ margin: '6px 0 0 0', fontSize: '12px', color: colors.textSecondary }}>
+              Puedes seleccionar varias fotos a la vez (frente, costado, cabina, hor\u00F3metro, tren de rodaje). Evita que salgan placas o fachadas.
+            </p>
+
+            {imagenesSeleccionadas.length > 0 && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '10px', marginTop: '12px' }}>
+                {imagenesSeleccionadas.map((item, idx) => (
+                  <div
+                    key={item.preview}
+                    style={{
+                      position: 'relative',
+                      backgroundColor: colors.inputBg,
+                      borderRadius: '6px',
+                      border: idx === 0 ? `2px solid ${colors.accent}` : `1px solid ${colors.inputBorder}`,
+                      overflow: 'hidden'
+                    }}
+                  >
+                    <img
+                      src={item.preview}
+                      alt={`Vista ${idx + 1}`}
+                      style={{ width: '100%', height: '95px', objectFit: 'cover', display: 'block' }}
+                    />
+
+                    {idx === 0 ? (
+                      <span style={{
+                        position: 'absolute',
+                        top: '4px',
+                        left: '4px',
+                        backgroundColor: colors.accent,
+                        color: '#1A2332',
+                        fontSize: '10px',
+                        fontWeight: 'bold',
+                        padding: '2px 6px',
+                        borderRadius: '4px'
+                      }}>
+                        PORTADA
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => moverAPortada(idx)}
+                        style={{
+                          position: 'absolute',
+                          top: '4px',
+                          left: '4px',
+                          backgroundColor: 'rgba(26, 35, 50, 0.88)',
+                          color: colors.textMain,
+                          fontSize: '10px',
+                          border: `1px solid ${colors.inputBorder}`,
+                          padding: '2px 6px',
+                          borderRadius: '4px',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Hacer portada
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => eliminarFoto(idx)}
+                      title="Quitar foto"
+                      style={{
+                        position: 'absolute',
+                        top: '4px',
+                        right: '4px',
+                        width: '22px',
+                        height: '22px',
+                        borderRadius: '50%',
+                        border: 'none',
+                        backgroundColor: 'rgba(180, 40, 40, 0.9)',
+                        color: '#FFF',
+                        fontWeight: 'bold',
+                        fontSize: '12px',
+                        cursor: 'pointer',
+                        lineHeight: '1'
+                      }}
+                    >
+                      \u00D7
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div>
-            <label style={labelStyle}>Dimensiones para Flete (Largo × Ancho × Alto en metros):</label>
+            <label style={labelStyle}>Dimensiones para Flete (Largo \u00D7 Ancho \u00D7 Alto en metros):</label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
               <input style={inputStyle} type="number" step="0.01" placeholder="Largo (m)" value={largoMetros} onChange={(e) => setLargoMetros(e.target.value)} />
               <input style={inputStyle} type="number" step="0.01" placeholder="Ancho (m)" value={anchoMetros} onChange={(e) => setAnchoMetros(e.target.value)} />
@@ -287,10 +443,10 @@ export default function AgregarRenta() {
           </div>
 
           <div>
-            <label style={labelStyle}>Patio Base / Ubicación de Resguardo:</label>
-            <input style={inputStyle} type="text" placeholder="Ej. Tuxtla Gutiérrez, Chiapa de Corzo, Berriozábal" value={direccion} onChange={(e) => setDireccion(e.target.value)} required />
-            
-            <p style={{ fontSize: '13px', color: colors.textSecondary, margin: '8px 0 6px 0' }}>Toca el mapa para fijar el punto de patio:</p>
+            <label style={labelStyle}>Patio Base / Ubicaci\u00F3n de Resguardo:</label>
+            <input style={inputStyle} type="text" placeholder="Ej. Tuxtla Guti\u00E9rrez, Chiapa de Corzo, Berrioz\u00E1bal" value={direccion} onChange={(e) => setDireccion(e.target.value)} required />
+
+            <p style={{ fontSize: '13px', color: colors.textSecondary, margin: '8px 0 6px 0' }}>Toca el mapa para fijar el punto de patio (permanece oculto al p\u00FAblico):</p>
             <div style={{ width: '100%', height: '200px', borderRadius: '6px', overflow: 'hidden', border: `1px solid ${colors.inputBorder}` }}>
               <MapContainer center={posicion} zoom={13} style={{ width: '100%', height: '100%' }}>
                 <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
@@ -309,7 +465,7 @@ export default function AgregarRenta() {
                 <input style={inputStyle} type="number" placeholder="Ej. 850" value={precioHora} onChange={(e) => setPrecioHora(e.target.value)} />
               </div>
               <div>
-                <span style={{ fontSize: '12px', color: colors.accent, display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>Tarifa Día ($ MXN) *:</span>
+                <span style={{ fontSize: '12px', color: colors.accent, display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>Tarifa D\u00EDa ($ MXN) *:</span>
                 <input style={inputStyle} type="number" required placeholder="Ej. 6500" value={precioDia} onChange={(e) => setPrecioDia(e.target.value)} />
               </div>
               <div>
@@ -319,19 +475,19 @@ export default function AgregarRenta() {
             </div>
           </div>
 
-          <button 
-            type="submit" 
-            disabled={loading} 
-            style={{ 
-              width: '100%', 
-              minHeight: '48px', 
-              backgroundColor: colors.accent, 
-              color: '#1A2332', 
-              border: 'none', 
-              borderRadius: '6px', 
-              cursor: loading ? 'not-allowed' : 'pointer', 
-              fontWeight: 'bold', 
-              fontSize: '16px', 
+          <button
+            type="submit"
+            disabled={loading}
+            style={{
+              width: '100%',
+              minHeight: '48px',
+              backgroundColor: colors.accent,
+              color: '#1A2332',
+              border: 'none',
+              borderRadius: '6px',
+              cursor: loading ? 'not-allowed' : 'pointer',
+              fontWeight: 'bold',
+              fontSize: '16px',
               marginTop: '15px',
               display: 'flex',
               alignItems: 'center',
@@ -339,7 +495,7 @@ export default function AgregarRenta() {
               gap: '8px'
             }}
           >
-            {loading ? '⏳ Guardando en catálogo...' : '🚜 Registrar y Publicar Maquinaria'}
+            {loading ? '\u23F3 Subiendo galer\u00EDa y publicando...' : '\uD83D\uDE9C Registrar y Publicar Maquinaria'}
           </button>
         </form>
       </div>
