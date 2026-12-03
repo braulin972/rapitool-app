@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
+import { normalizarCondiciones, CLAUSULA_PAGOS_WERT } from '../utils/condicionesDefault';
 
 const MAX_FOTOS = 8;
 
@@ -23,9 +24,13 @@ export default function EditarRenta() {
   const [urlsExistentes, setUrlsExistentes] = useState([]);
   const [nuevasFotos, setNuevasFotos] = useState([]);
 
+  const [tabCondicion, setTabCondicion] = useState('dia');
+  const [condiciones, setCondiciones] = useState(() => normalizarCondiciones(null));
+
   const colors = {
     bg: '#202B3C',
     card: '#2A374A',
+    cardInner: '#1A2332',
     textMain: '#F4EFE6',
     textSecondary: '#C5D1E0',
     accent: '#E58A3C',
@@ -34,7 +39,10 @@ export default function EditarRenta() {
     errorBg: '#442226',
     errorBorder: '#77333B',
     exitoBg: '#1F3D2B',
-    exitoBorder: '#2E6343'
+    exitoBorder: '#2E6343',
+    goldBg: '#3B3216',
+    goldBorder: '#C89D3C',
+    goldText: '#F7D070'
   };
 
   useEffect(() => {
@@ -51,7 +59,7 @@ export default function EditarRenta() {
 
         const { data, error } = await supabase
           .from('productos')
-          .select('id, id_arrendador, nombre, precio_hora, precio_dia, precio_mes, horometro, peso_kg, ubicacion_almacen, foto_url, galeria_urls')
+          .select('id, id_arrendador, nombre, precio_hora, precio_dia, precio_mes, horometro, peso_kg, ubicacion_almacen, foto_url, galeria_urls, condiciones_renta')
           .eq('id', id)
           .eq('id_arrendador', user.id)
           .maybeSingle();
@@ -72,6 +80,7 @@ export default function EditarRenta() {
             ? data.galeria_urls
             : data.foto_url ? [data.foto_url] : [];
           setUrlsExistentes(lista);
+          setCondiciones(normalizarCondiciones(data.condiciones_renta));
         }
       } catch (error) {
         console.error('Error al cargar equipo:', error);
@@ -83,6 +92,16 @@ export default function EditarRenta() {
     obtenerProducto();
     return () => { montado = false; };
   }, [id, navigate]);
+
+  const actualizarCampoCondicion = (campo, valor) => {
+    setCondiciones((prev) => ({
+      ...prev,
+      [tabCondicion]: {
+        ...prev[tabCondicion],
+        [campo]: valor
+      }
+    }));
+  };
 
   const agregarNuevasFotos = (e) => {
     const archivos = Array.from(e.target.files || []);
@@ -168,7 +187,8 @@ export default function EditarRenta() {
           peso_kg: parseInt(pesoKg, 10) || 0,
           ubicacion_almacen: ubicacion.trim(),
           foto_url: portadaFinal,
-          galeria_urls: galeriaFinal
+          galeria_urls: galeriaFinal,
+          condiciones_renta: condiciones
         })
         .eq('id', id)
         .eq('id_arrendador', userId)
@@ -185,7 +205,7 @@ export default function EditarRenta() {
         return;
       }
 
-      setMensajeFeedback({ tipo: 'exito', texto: '\u2705 Especificaciones y galer\u00EDa actualizadas correctamente.' });
+      setMensajeFeedback({ tipo: 'exito', texto: '\u2705 Especificaciones, galer\u00EDa y condiciones actualizadas.' });
       setTimeout(() => navigate('/inventario/rentas'), 1000);
     } catch (error) {
       console.error('Error al actualizar:', error);
@@ -203,7 +223,7 @@ export default function EditarRenta() {
     border: `1px solid ${colors.inputBorder}`,
     borderRadius: '6px',
     color: colors.textMain,
-    fontSize: '15px',
+    fontSize: '14px',
     boxSizing: 'border-box',
     outline: 'none'
   };
@@ -224,9 +244,11 @@ export default function EditarRenta() {
     );
   }
 
+  const condActual = condiciones[tabCondicion];
+
   return (
     <div style={{ minHeight: '100vh', backgroundColor: colors.bg, padding: '30px 16px', fontFamily: 'Arial, sans-serif', boxSizing: 'border-box' }}>
-      <div style={{ maxWidth: '680px', margin: '0 auto', backgroundColor: colors.card, padding: '30px 24px', borderRadius: '10px', border: `1px solid ${colors.inputBorder}`, boxShadow: '0 8px 24px rgba(0,0,0,0.3)' }}>
+      <div style={{ maxWidth: '720px', margin: '0 auto', backgroundColor: colors.card, padding: '30px 24px', borderRadius: '10px', border: `1px solid ${colors.inputBorder}`, boxShadow: '0 8px 24px rgba(0,0,0,0.3)' }}>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '10px' }}>
           <h1 style={{ color: colors.textMain, fontSize: '22px', margin: 0, fontWeight: 'bold' }}>
@@ -332,8 +354,6 @@ export default function EditarRenta() {
             />
           </div>
 
-          <hr style={{ border: `0.5px solid ${colors.inputBorder}`, margin: '8px 0' }} />
-
           <div>
             <label style={labelStyle}>Esquema de Precios Actualizado:</label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
@@ -348,6 +368,96 @@ export default function EditarRenta() {
               <div>
                 <span style={{ fontSize: '12px', color: colors.textSecondary, display: 'block', marginBottom: '4px' }}>Tarifa Mes ($ MXN):</span>
                 <input type="number" value={precioMes} onChange={(e) => setPrecioMes(e.target.value)} style={inputStyle} />
+              </div>
+            </div>
+          </div>
+
+          {/* EDICIÓN DE DERECHOS Y OBLIGACIONES POR PLAZO */}
+          <div style={{ backgroundColor: colors.cardInner, border: `1px solid ${colors.inputBorder}`, borderRadius: '8px', padding: '18px' }}>
+            <h3 style={{ margin: '0 0 6px 0', color: colors.accent, fontSize: '15px', fontWeight: 'bold' }}>
+              {"\u2696\uFE0F"} Derechos y Obligaciones por Modalidad de Renta
+            </h3>
+            <p style={{ margin: '0 0 12px 0', fontSize: '12px', color: colors.textSecondary }}>
+              Selecciona el plazo para revisar o editar las obligaciones espec\u00EDficas de este equipo:
+            </p>
+
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '14px' }}>
+              {[
+                { key: 'hora', label: '\u23F1\uFE0F Por Hora' },
+                { key: 'dia', label: '\uD83D\uDCC5 Por D\u00EDa' },
+                { key: 'mes', label: '\uD83D\uDDD3\uFE0F Por Mes' }
+              ].map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setTabCondicion(t.key)}
+                  style={{
+                    flex: 1,
+                    minHeight: '40px',
+                    borderRadius: '6px',
+                    border: tabCondicion === t.key ? 'none' : `1px solid ${colors.inputBorder}`,
+                    backgroundColor: tabCondicion === t.key ? colors.accent : colors.card,
+                    color: tabCondicion === t.key ? '#1A2332' : colors.textMain,
+                    fontWeight: 'bold',
+                    fontSize: '13px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div>
+                <span style={{ fontSize: '12px', fontWeight: 'bold', color: colors.textMain, display: 'block', marginBottom: '4px' }}>
+                  1. Mantenimiento, cuidado diario y da\u00F1os por mal uso:
+                </span>
+                <textarea rows="2" style={{ ...inputStyle, minHeight: '56px', resize: 'vertical' }} value={condActual.mantenimiento} onChange={(e) => actualizarCampoCondicion('mantenimiento', e.target.value)} />
+              </div>
+
+              <div>
+                <span style={{ fontSize: '12px', fontWeight: 'bold', color: colors.textMain, display: 'block', marginBottom: '4px' }}>
+                  2. Transporte, maniobras y condiciones de devoluci\u00F3n:
+                </span>
+                <textarea rows="2" style={{ ...inputStyle, minHeight: '56px', resize: 'vertical' }} value={condActual.transporte} onChange={(e) => actualizarCampoCondicion('transporte', e.target.value)} />
+              </div>
+
+              <div>
+                <span style={{ fontSize: '12px', fontWeight: 'bold', color: colors.textMain, display: 'block', marginBottom: '4px' }}>
+                  3. Operador, combustible y consumibles:
+                </span>
+                <textarea rows="2" style={{ ...inputStyle, minHeight: '56px', resize: 'vertical' }} value={condActual.operacion_combustible} onChange={(e) => actualizarCampoCondicion('operacion_combustible', e.target.value)} />
+              </div>
+
+              <div>
+                <span style={{ fontSize: '12px', fontWeight: 'bold', color: colors.textMain, display: 'block', marginBottom: '4px' }}>
+                  4. Seguros, robo, resguardo y da\u00F1os a terceros:
+                </span>
+                <textarea rows="2" style={{ ...inputStyle, minHeight: '56px', resize: 'vertical' }} value={condActual.seguros_resguardo} onChange={(e) => actualizarCampoCondicion('seguros_resguardo', e.target.value)} />
+              </div>
+
+              <div>
+                <span style={{ fontSize: '12px', fontWeight: 'bold', color: colors.textMain, display: 'block', marginBottom: '4px' }}>
+                  5. Equipo de reemplazo y prohibici\u00F3n de subarrendamiento:
+                </span>
+                <textarea rows="2" style={{ ...inputStyle, minHeight: '56px', resize: 'vertical' }} value={condActual.reemplazo_subarriendo} onChange={(e) => actualizarCampoCondicion('reemplazo_subarriendo', e.target.value)} />
+              </div>
+
+              <div>
+                <span style={{ fontSize: '12px', color: colors.textSecondary, display: 'block', marginBottom: '4px' }}>
+                  Cl\u00E1usula o nota adicional para esta modalidad (opcional):
+                </span>
+                <input type="text" placeholder="Ej. M\u00EDnimo 4 horas por salida, o incluye kit de herramientas..." style={inputStyle} value={condActual.notas_extra || ''} onChange={(e) => actualizarCampoCondicion('notas_extra', e.target.value)} />
+              </div>
+
+              <div style={{ backgroundColor: colors.goldBg, border: `1px solid ${colors.goldBorder}`, borderRadius: '6px', padding: '10px 12px', marginTop: '4px' }}>
+                <span style={{ fontSize: '12px', fontWeight: 'bold', color: colors.goldText, display: 'block', marginBottom: '3px' }}>
+                  6. Pagos, Dep\u00F3sitos en Custodia y Facturaci\u00F3n (Respaldo Industrias Wert):
+                </span>
+                <p style={{ margin: 0, fontSize: '12px', color: colors.textMain, lineHeight: '1.4' }}>
+                  {CLAUSULA_PAGOS_WERT}
+                </p>
               </div>
             </div>
           </div>

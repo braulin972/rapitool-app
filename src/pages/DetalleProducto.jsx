@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
+import { normalizarCondiciones, CLAUSULA_PAGOS_WERT } from '../utils/condicionesDefault';
 
 const NO_IMAGE_PLACEHOLDER = "data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%22500%22%20height%3D%22350%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%23202B3C%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20fill%3D%22%23F4EFE6%22%20dy%3D%22.3em%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2218%22%3ESin%20Imagen%3C%2Ftext%3E%3C%2Fsvg%3E";
 const WHATSAPP_CENTRAL_WERT = '529613233913';
@@ -20,7 +21,6 @@ export default function DetalleProducto() {
   const [loading, setLoading] = useState(true);
   const [errorCarga, setErrorCarga] = useState(null);
 
-  // Estado de galería estilo Mercado Libre
   const [indiceActivo, setIndiceActivo] = useState(0);
 
   const [modalidad, setModalidad] = useState('dia');
@@ -32,8 +32,8 @@ export default function DetalleProducto() {
 
   const [nuevaPregunta, setNuevaPregunta] = useState('');
   const [preguntas, setPreguntas] = useState([
-    { texto: '\u00BFEl precio incluye combustible o va por mi cuenta?', respuesta: 'El equipo se entrega con tanque lleno y se devuelve en el mismo estado. El combustible corre por cuenta de la obra contratante.' },
-    { texto: '\u00BFC\u00F3mo se coordina la entrega y el contacto con el due\u00F1o?', respuesta: 'Por seguridad anti-extorsi\u00F3n, los datos directos y ubicaci\u00F3n de patio se liberan \u00FAnicamente tras validar identidad (KYC) y confirmar la reserva.' }
+    { texto: '\u00BFEl precio incluye combustible o va por mi cuenta?', respuesta: 'Depende de la modalidad elegida (Hora, D\u00EDa o Mes). Consulta el punto 3 de Derechos y Obligaciones en esta misma ficha.' },
+    { texto: '\u00BFC\u00F3mo se coordina la entrega y el contacto con el due\u00F1o?', respuesta: 'Por seguridad anti-extorsi\u00F3n, los datos directos y ubicaci\u00F3n de patio se liberan \u00FAnicamente tras validar identidad (KYC) y confirmar la reserva en custodia SPEI.' }
   ]);
 
   const colors = {
@@ -113,7 +113,7 @@ export default function DetalleProducto() {
   if (loading) {
     return (
       <div style={{ padding: '80px 20px', textAlign: 'center', color: colors.textMain, backgroundColor: colors.bg, minHeight: '100vh', fontFamily: 'Arial, sans-serif' }}>
-        <p style={{ fontSize: '18px' }}>{"\u23F3"} Verificando ficha t\u00E9cnica y galer\u00EDa del activo...</p>
+        <p style={{ fontSize: '18px' }}>{"\u23F3"} Verificando ficha t\u00E9cnica, galer\u00EDa y condiciones legales...</p>
       </div>
     );
   }
@@ -133,7 +133,6 @@ export default function DetalleProducto() {
     );
   }
 
-  // Construcción unificada de medios (galería completa + fallback a foto_url + video opcional)
   const fotosCrudas = Array.isArray(equipo.galeria_urls) && equipo.galeria_urls.length > 0
     ? equipo.galeria_urls
     : equipo.foto_url ? [equipo.foto_url] : [];
@@ -164,13 +163,8 @@ export default function DetalleProducto() {
   const indiceSeguro = indiceActivo < itemsMedia.length ? indiceActivo : 0;
   const mediaActual = itemsMedia[indiceSeguro];
 
-  const irAnterior = () => {
-    setIndiceActivo((prev) => (prev - 1 + itemsMedia.length) % itemsMedia.length);
-  };
-
-  const irSiguiente = () => {
-    setIndiceActivo((prev) => (prev + 1) % itemsMedia.length);
-  };
+  const irAnterior = () => setIndiceActivo((prev) => (prev - 1 + itemsMedia.length) % itemsMedia.length);
+  const irSiguiente = () => setIndiceActivo((prev) => (prev + 1) % itemsMedia.length);
 
   const precioHora = Number(equipo.precio_hora || 0);
   const precioDia = Number(equipo.precio_dia || 0);
@@ -200,6 +194,11 @@ export default function DetalleProducto() {
 
   const zonaOperativaPublica = proveedor.municipio_base || 'Tuxtla Guti\u00E9rrez, Chiapas';
 
+  // Condiciones legales dinámicas sincronizadas con la modalidad seleccionada (hora / dia / mes)
+  const condicionesEquipo = normalizarCondiciones(equipo.condiciones_renta);
+  const reglaActiva = condicionesEquipo[modalidad] || condicionesEquipo.dia;
+  const etiquetaModalidad = modalidad === 'hora' ? 'Renta por Hora' : modalidad === 'mes' ? 'Renta por Mes' : 'Renta por D\u00EDa';
+
   const iniciarRentaSegura = () => {
     navigate('/checkout/flete', {
       state: {
@@ -219,7 +218,7 @@ export default function DetalleProducto() {
       `\uD83C\uDD94 *Folio Activo:* #${equipo.id}\n` +
       `\uD83D\uDE9C *Equipo:* ${equipo.nombre}\n` +
       `\uD83D\uDCCD *Zona Base:* ${zonaOperativaPublica}\n` +
-      `\u23F1\uFE0F *Periodo Estimado:* ${periodoTexto}\n` +
+      `\u23F1\uFE0F *Modalidad / Periodo:* ${etiquetaModalidad} - ${periodoTexto}\n` +
       `\uD83D\uDCB0 *Subtotal Cotizado:* $${costoRentaTotal.toLocaleString('es-MX')} MXN\n\n` +
       `Deseo iniciar el filtro de validaci\u00F3n para confirmar disponibilidad.`;
 
@@ -285,7 +284,6 @@ export default function DetalleProducto() {
 
           {/* GALERÍA VERTICAL ESTILO MERCADO LIBRE */}
           <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-            {/* Tira vertical de miniaturas */}
             {itemsMedia.length > 1 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '380px', overflowY: 'auto', paddingRight: '2px', flexShrink: 0 }}>
                 {itemsMedia.map((item, idx) => {
@@ -333,7 +331,6 @@ export default function DetalleProducto() {
               </div>
             )}
 
-            {/* Visor Principal Grande */}
             <div style={{ flex: 1, height: '380px', backgroundColor: colors.card, borderRadius: '8px', border: `1px solid ${colors.inputBorder}`, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
               {mediaActual.tipo === 'video' ? (
                 <video src={mediaActual.url} controls style={{ width: '100%', height: '100%', objectFit: 'contain', backgroundColor: '#000' }} />
@@ -349,7 +346,6 @@ export default function DetalleProducto() {
                 />
               )}
 
-              {/* Contador de fotos estilo Mercado Libre */}
               {itemsMedia.length > 1 && (
                 <>
                   <span style={{
@@ -367,49 +363,11 @@ export default function DetalleProducto() {
                     {indiceSeguro + 1} / {itemsMedia.length}
                   </span>
 
-                  <button
-                    type="button"
-                    onClick={irAnterior}
-                    aria-label="Foto anterior"
-                    style={{
-                      position: 'absolute',
-                      left: '10px',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '50%',
-                      border: `1px solid ${colors.inputBorder}`,
-                      backgroundColor: 'rgba(26, 35, 50, 0.85)',
-                      color: colors.textMain,
-                      fontSize: '18px',
-                      fontWeight: 'bold',
-                      cursor: 'pointer'
-                    }}
-                  >
+                  <button type="button" onClick={irAnterior} aria-label="Foto anterior" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', width: '36px', height: '36px', borderRadius: '50%', border: `1px solid ${colors.inputBorder}`, backgroundColor: 'rgba(26, 35, 50, 0.85)', color: colors.textMain, fontSize: '18px', fontWeight: 'bold', cursor: 'pointer' }}>
                     {"\u2039"}
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={irSiguiente}
-                    aria-label="Foto siguiente"
-                    style={{
-                      position: 'absolute',
-                      right: '10px',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '50%',
-                      border: `1px solid ${colors.inputBorder}`,
-                      backgroundColor: 'rgba(26, 35, 50, 0.85)',
-                      color: colors.textMain,
-                      fontSize: '18px',
-                      fontWeight: 'bold',
-                      cursor: 'pointer'
-                    }}
-                  >
+                  <button type="button" onClick={irSiguiente} aria-label="Foto siguiente" style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', width: '36px', height: '36px', borderRadius: '50%', border: `1px solid ${colors.inputBorder}`, backgroundColor: 'rgba(26, 35, 50, 0.85)', color: colors.textMain, fontSize: '18px', fontWeight: 'bold', cursor: 'pointer' }}>
                     {"\u203A"}
                   </button>
                 </>
@@ -460,10 +418,10 @@ export default function DetalleProducto() {
 
             <div style={{ marginTop: '18px', backgroundColor: colors.cardInner, padding: '14px', borderRadius: '6px', border: `1px solid ${colors.inputBorder}` }}>
               <h4 style={{ margin: '0 0 6px 0', fontSize: '13px', color: colors.accent, textTransform: 'uppercase' }}>
-                {"\uD83D\uDCCB"} Condiciones Operativas y Protocolo de Entrega
+                {"\uD83D\uDCCB"} Protocolo de Salida de Patio
               </h4>
               <p style={{ margin: 0, fontSize: '13px', color: colors.textSecondary, lineHeight: '1.4' }}>
-                Ning\u00FAn equipo abandona patio sin validaci\u00F3n documental previa del solicitante (INE, comprobante de domicilio y ubicaci\u00F3n de obra) y confirmaci\u00F3n de pago en custodia.
+                Ning\u00FAn equipo abandona patio sin validaci\u00F3n documental previa del solicitante (INE, comprobante de domicilio y ubicaci\u00F3n de obra) y confirmaci\u00F3n de pago en custodia SPEI.
               </p>
             </div>
           </div>
@@ -510,22 +468,11 @@ export default function DetalleProducto() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div>
                   <label style={{ fontSize: '13px', color: colors.textSecondary, display: 'block', marginBottom: '4px' }}>Horas de Renta Estimadas:</label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={horasRenta}
-                    onChange={e => setHorasRenta(Math.max(1, parseInt(e.target.value) || 1))}
-                    style={{ width: '100%', minHeight: '44px', padding: '8px 12px', borderRadius: '4px', backgroundColor: colors.inputBg, color: colors.textMain, border: `1px solid ${colors.inputBorder}`, boxSizing: 'border-box' }}
-                  />
+                  <input type="number" min="1" value={horasRenta} onChange={e => setHorasRenta(Math.max(1, parseInt(e.target.value) || 1))} style={{ width: '100%', minHeight: '44px', padding: '8px 12px', borderRadius: '4px', backgroundColor: colors.inputBg, color: colors.textMain, border: `1px solid ${colors.inputBorder}`, boxSizing: 'border-box' }} />
                 </div>
                 <div>
                   <label style={{ fontSize: '13px', color: colors.textSecondary, display: 'block', marginBottom: '4px' }}>Fecha Requerida:</label>
-                  <input
-                    type="date"
-                    value={fechaInicio}
-                    onChange={e => setFechaInicio(e.target.value)}
-                    style={{ width: '100%', minHeight: '44px', padding: '8px 12px', borderRadius: '4px', backgroundColor: colors.inputBg, color: colors.textMain, border: `1px solid ${colors.inputBorder}`, boxSizing: 'border-box' }}
-                  />
+                  <input type="date" value={fechaInicio} onChange={e => setFechaInicio(e.target.value)} style={{ width: '100%', minHeight: '44px', padding: '8px 12px', borderRadius: '4px', backgroundColor: colors.inputBg, color: colors.textMain, border: `1px solid ${colors.inputBorder}`, boxSizing: 'border-box' }} />
                 </div>
               </div>
             )}
@@ -534,22 +481,11 @@ export default function DetalleProducto() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div>
                   <label style={{ fontSize: '13px', color: colors.textSecondary, display: 'block', marginBottom: '4px' }}>Fecha de Entrada a Obra:</label>
-                  <input
-                    type="date"
-                    value={fechaInicio}
-                    onChange={e => setFechaInicio(e.target.value)}
-                    style={{ width: '100%', minHeight: '44px', padding: '8px 12px', borderRadius: '4px', backgroundColor: colors.inputBg, color: colors.textMain, border: `1px solid ${colors.inputBorder}`, boxSizing: 'border-box' }}
-                  />
+                  <input type="date" value={fechaInicio} onChange={e => setFechaInicio(e.target.value)} style={{ width: '100%', minHeight: '44px', padding: '8px 12px', borderRadius: '4px', backgroundColor: colors.inputBg, color: colors.textMain, border: `1px solid ${colors.inputBorder}`, boxSizing: 'border-box' }} />
                 </div>
                 <div>
                   <label style={{ fontSize: '13px', color: colors.textSecondary, display: 'block', marginBottom: '4px' }}>Fecha de T\u00E9rmino:</label>
-                  <input
-                    type="date"
-                    min={fechaInicio || undefined}
-                    value={fechaFin}
-                    onChange={e => setFechaFin(e.target.value)}
-                    style={{ width: '100%', minHeight: '44px', padding: '8px 12px', borderRadius: '4px', backgroundColor: colors.inputBg, color: colors.textMain, border: `1px solid ${colors.inputBorder}`, boxSizing: 'border-box' }}
-                  />
+                  <input type="date" min={fechaInicio || undefined} value={fechaFin} onChange={e => setFechaFin(e.target.value)} style={{ width: '100%', minHeight: '44px', padding: '8px 12px', borderRadius: '4px', backgroundColor: colors.inputBg, color: colors.textMain, border: `1px solid ${colors.inputBorder}`, boxSizing: 'border-box' }} />
                 </div>
               </div>
             )}
@@ -558,22 +494,11 @@ export default function DetalleProducto() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div>
                   <label style={{ fontSize: '13px', color: colors.textSecondary, display: 'block', marginBottom: '4px' }}>Meses de Renta:</label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={mesesRenta}
-                    onChange={e => setMesesRenta(Math.max(1, parseInt(e.target.value) || 1))}
-                    style={{ width: '100%', minHeight: '44px', padding: '8px 12px', borderRadius: '4px', backgroundColor: colors.inputBg, color: colors.textMain, border: `1px solid ${colors.inputBorder}`, boxSizing: 'border-box' }}
-                  />
+                  <input type="number" min="1" value={mesesRenta} onChange={e => setMesesRenta(Math.max(1, parseInt(e.target.value) || 1))} style={{ width: '100%', minHeight: '44px', padding: '8px 12px', borderRadius: '4px', backgroundColor: colors.inputBg, color: colors.textMain, border: `1px solid ${colors.inputBorder}`, boxSizing: 'border-box' }} />
                 </div>
                 <div>
                   <label style={{ fontSize: '13px', color: colors.textSecondary, display: 'block', marginBottom: '4px' }}>Fecha Estimada de Llegada:</label>
-                  <input
-                    type="date"
-                    value={fechaInicio}
-                    onChange={e => setFechaInicio(e.target.value)}
-                    style={{ width: '100%', minHeight: '44px', padding: '8px 12px', borderRadius: '4px', backgroundColor: colors.inputBg, color: colors.textMain, border: `1px solid ${colors.inputBorder}`, boxSizing: 'border-box' }}
-                  />
+                  <input type="date" value={fechaInicio} onChange={e => setFechaInicio(e.target.value)} style={{ width: '100%', minHeight: '44px', padding: '8px 12px', borderRadius: '4px', backgroundColor: colors.inputBg, color: colors.textMain, border: `1px solid ${colors.inputBorder}`, boxSizing: 'border-box' }} />
                 </div>
               </div>
             )}
@@ -585,7 +510,7 @@ export default function DetalleProducto() {
                   ${costoRentaTotal.toLocaleString('es-MX')} MXN
                 </span>
               </div>
-              <p style={{ margin: '6px 0 0 0', fontSize: '11px', color: colors.textSecondary }}>* Requiere validaci\u00F3n de identidad (KYC) en el siguiente paso.</p>
+              <p style={{ margin: '6px 0 0 0', fontSize: '11px', color: colors.textSecondary }}>* Aplican las reglas de {etiquetaModalidad} mostradas abajo.</p>
             </div>
 
             <button
@@ -638,6 +563,85 @@ export default function DetalleProducto() {
           </div>
         </div>
 
+        {/* SECCIÓN COMPLETA DE DERECHOS Y OBLIGACIONES SINCRONIZADA CON EL PLAZO ELEGIDO */}
+        <div style={{ marginTop: '36px', backgroundColor: colors.card, border: `1px solid ${colors.inputBorder}`, borderRadius: '10px', padding: '24px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+            <div>
+              <h2 style={{ margin: 0, color: colors.textMain, fontSize: '19px', fontWeight: 'bold' }}>
+                {"\u2696\uFE0F"} Derechos y Obligaciones del Contrato ({etiquetaModalidad})
+              </h2>
+              <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: colors.textSecondary }}>
+                Las condiciones se ajustan autom\u00E1ticamente seg\u00FAn el plazo seleccionado (Hora, D\u00EDa o Mes) y forman parte de la orden de renta en M\u00E9xico.
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', gap: '6px' }}>
+              {[
+                { key: 'hora', label: 'Por Hora' },
+                { key: 'dia', label: 'Por D\u00EDa' },
+                { key: 'mes', label: 'Por Mes' }
+              ].map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  onClick={() => setModalidad(m.key)}
+                  style={{
+                    minHeight: '36px',
+                    padding: '0 14px',
+                    borderRadius: '6px',
+                    border: modalidad === m.key ? 'none' : `1px solid ${colors.inputBorder}`,
+                    backgroundColor: modalidad === m.key ? colors.accent : colors.inputBg,
+                    color: modalidad === m.key ? '#1A2332' : colors.textMain,
+                    fontWeight: 'bold',
+                    fontSize: '12px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '14px' }}>
+            <div style={{ backgroundColor: colors.cardInner, padding: '14px', borderRadius: '8px', border: `1px solid ${colors.inputBorder}` }}>
+              <h4 style={{ margin: '0 0 6px 0', color: colors.accent, fontSize: '14px' }}>1. Mantenimiento y Reparaciones</h4>
+              <p style={{ margin: 0, fontSize: '13px', color: colors.textSecondary, lineHeight: '1.45' }}>{reglaActiva.mantenimiento}</p>
+            </div>
+
+            <div style={{ backgroundColor: colors.cardInner, padding: '14px', borderRadius: '8px', border: `1px solid ${colors.inputBorder}` }}>
+              <h4 style={{ margin: '0 0 6px 0', color: colors.accent, fontSize: '14px' }}>2. Transporte, Maniobras y Devoluci\u00F3n</h4>
+              <p style={{ margin: 0, fontSize: '13px', color: colors.textSecondary, lineHeight: '1.45' }}>{reglaActiva.transporte}</p>
+            </div>
+
+            <div style={{ backgroundColor: colors.cardInner, padding: '14px', borderRadius: '8px', border: `1px solid ${colors.inputBorder}` }}>
+              <h4 style={{ margin: '0 0 6px 0', color: colors.accent, fontSize: '14px' }}>3. Operaci\u00F3n, Combustible y Consumibles</h4>
+              <p style={{ margin: 0, fontSize: '13px', color: colors.textSecondary, lineHeight: '1.45' }}>{reglaActiva.operacion_combustible}</p>
+            </div>
+
+            <div style={{ backgroundColor: colors.cardInner, padding: '14px', borderRadius: '8px', border: `1px solid ${colors.inputBorder}` }}>
+              <h4 style={{ margin: '0 0 6px 0', color: colors.accent, fontSize: '14px' }}>4. Seguros, Robo y Da\u00F1os a Terceros</h4>
+              <p style={{ margin: 0, fontSize: '13px', color: colors.textSecondary, lineHeight: '1.45' }}>{reglaActiva.seguros_resguardo}</p>
+            </div>
+
+            <div style={{ backgroundColor: colors.cardInner, padding: '14px', borderRadius: '8px', border: `1px solid ${colors.inputBorder}` }}>
+              <h4 style={{ margin: '0 0 6px 0', color: colors.accent, fontSize: '14px' }}>5. Equipo de Reemplazo y Subarrendamiento</h4>
+              <p style={{ margin: 0, fontSize: '13px', color: colors.textSecondary, lineHeight: '1.45' }}>{reglaActiva.reemplazo_subarriendo}</p>
+            </div>
+
+            <div style={{ backgroundColor: colors.goldBg, padding: '14px', borderRadius: '8px', border: `1px solid ${colors.goldBorder}` }}>
+              <h4 style={{ margin: '0 0 6px 0', color: colors.goldText, fontSize: '14px' }}>6. Pagos, Dep\u00F3sitos y Facturaci\u00F3n (Industrias Wert)</h4>
+              <p style={{ margin: 0, fontSize: '13px', color: colors.textMain, lineHeight: '1.45' }}>{CLAUSULA_PAGOS_WERT}</p>
+            </div>
+          </div>
+
+          {reglaActiva.notas_extra && reglaActiva.notas_extra.trim() !== '' && (
+            <div style={{ marginTop: '14px', backgroundColor: colors.cardInner, padding: '12px 14px', borderRadius: '6px', borderLeft: `4px solid ${colors.accent}`, fontSize: '13px', color: colors.textMain }}>
+              <strong>Nota espec\u00EDfica del arrendador ({etiquetaModalidad}):</strong> {reglaActiva.notas_extra}
+            </div>
+          )}
+        </div>
+
         <hr style={{ border: `0.5px solid ${colors.inputBorder}`, margin: '45px 0' }} />
 
         {/* PREGUNTAS FRECUENTES */}
@@ -647,17 +651,8 @@ export default function DetalleProducto() {
           </h2>
 
           <form onSubmit={manejarPregunta} style={{ display: 'flex', gap: '10px', marginBottom: '25px', flexWrap: 'wrap' }}>
-            <input
-              type="text"
-              placeholder="Pregunta sobre mantenimiento, arrastre, seguros..."
-              value={nuevaPregunta}
-              onChange={e => setNuevaPregunta(e.target.value)}
-              style={{ flex: 1, minWidth: '260px', minHeight: '48px', padding: '10px 14px', borderRadius: '6px', border: `1px solid ${colors.inputBorder}`, backgroundColor: colors.inputBg, color: colors.textMain, fontSize: '14px', boxSizing: 'border-box' }}
-            />
-            <button
-              type="submit"
-              style={{ minHeight: '48px', padding: '0 24px', backgroundColor: colors.cardLight, color: colors.textMain, border: `1px solid ${colors.inputBorder}`, borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer', fontSize: '14px' }}
-            >
+            <input type="text" placeholder="Pregunta sobre mantenimiento, arrastre, seguros..." value={nuevaPregunta} onChange={e => setNuevaPregunta(e.target.value)} style={{ flex: 1, minWidth: '260px', minHeight: '48px', padding: '10px 14px', borderRadius: '6px', border: `1px solid ${colors.inputBorder}`, backgroundColor: colors.inputBg, color: colors.textMain, fontSize: '14px', boxSizing: 'border-box' }} />
+            <button type="submit" style={{ minHeight: '48px', padding: '0 24px', backgroundColor: colors.cardLight, color: colors.textMain, border: `1px solid ${colors.inputBorder}`, borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer', fontSize: '14px' }}>
               Enviar Pregunta
             </button>
           </form>
