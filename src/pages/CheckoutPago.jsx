@@ -2,53 +2,45 @@ import { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 
+const LIMITE_EFECTIVO_MXN = 3000;
+
 export default function CheckoutPago() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [user, setUser] = useState(null);
-  const [copiadoClabe, setCopiadoClabe] = useState(false);
-  const [copiadoReferencia, setCopiadoReferencia] = useState(false);
-  const [procesando, setProcesando] = useState(false);
-  const [errorMsg, setErrorMsg] = useState(null);
-
-  // 1. Persistencia blindada: recupera de location.state o de sessionStorage ante un F5
   const datosPrevios = useMemo(() => {
-    if (location.state && Object.keys(location.state).length > 0) {
+    if (location.state) {
       sessionStorage.setItem('wert_checkout_cache', JSON.stringify(location.state));
       return location.state;
     }
-    const cache = sessionStorage.getItem('wert_checkout_cache');
-    return cache ? JSON.parse(cache) : {};
+    try {
+      const guardado = sessionStorage.getItem('wert_checkout_cache');
+      return guardado ? JSON.parse(guardado) : {};
+    } catch {
+      return {};
+    }
   }, [location.state]);
 
+  const nombreEquipo = datosPrevios.nombreEquipo || 'Orden de Obra';
+  const empresa = datosPrevios.empresa || 'Establecimiento Afiliado Wert';
   const proveedorId = datosPrevios.proveedorId || null;
-  const nombreEquipo = datosPrevios.nombreEquipo || "Maquinaria / Equipo";
-  const empresa = datosPrevios.empresa || "Proveedor Certificado";
+  const ordenPadreId = datosPrevios.ordenPadreId || null;
+  const esExtension = Boolean(datosPrevios.esExtension);
+  const municipioObra = datosPrevios.municipio || 'Tuxtla Guti\u00E9rrez, Chiapas';
+  const tipoFlete = datosPrevios.tipoFlete || 'ligero_pickup';
   const costoRenta = Number(datosPrevios.costoRenta) || 0;
   const costoFlete = Number(datosPrevios.costoFlete) || 0;
-  const detallesTiempo = datosPrevios.detallesTiempo || "Periodo acordado";
-  const tipoFlete = datosPrevios.tipoFlete || "plataforma";
-  const municipioObra = datosPrevios.municipio || "Tuxtla Gutiérrez";
-  const esExtension = Boolean(datosPrevios.esExtension || false);
-  const ordenPadreId = datosPrevios.ordenPadreId || null;
+  const subtotalBase = costoRenta + costoFlete;
 
-  // Generación de Folio y PIN
-  const [folioRastreo] = useState(() => {
-    const prefijoEquipo = (nombreEquipo.split(' ')[0] || 'EQ').toUpperCase().slice(0, 4);
-    const timeSlice = Date.now().toString().slice(-4);
-    const saltRandom = Math.floor(100 + Math.random() * 900);
-    return `WRT-${prefijoEquipo}-${timeSlice}${saltRandom}`;
-  });
+  const elegibleEfectivo = subtotalBase > 0 && subtotalBase <= LIMITE_EFECTIVO_MXN && tipoFlete !== 'plataforma';
 
-  const [pinEntrega] = useState(() => Math.floor(1000 + Math.random() * 9000).toString());
+  const [metodoPago, setMetodoPago] = useState('spei');
+  const [user, setUser] = useState(null);
+  const [procesando, setProcesando] = useState(false);
+  const [errorMsg, setErrorMsg] = useState(null);
+  const [copiadoClabe, setCopiadoClabe] = useState(false);
+  const [copiadoReferencia, setCopiadoReferencia] = useState(false);
 
-  // Variables bancarias
-  const clabeBancaria = import.meta.env.VITE_CLABE_CUSTODIA || "012100015572650984";
-  const bancoConcentrador = import.meta.env.VITE_BANCO_CUSTODIA || "BBVA México";
-  const titularConcentrador = import.meta.env.VITE_TITULAR_CUSTODIA || "Jorge Braulio Nieto Gallegos";
-
-  // Facturación CFDI 4.0
   const [requiereFactura, setRequiereFactura] = useState(false);
   const [rfcFiscal, setRfcFiscal] = useState('');
   const [razonSocialFiscal, setRazonSocialFiscal] = useState('');
@@ -56,10 +48,13 @@ export default function CheckoutPago() {
   const [codigoPostalFiscal, setCodigoPostalFiscal] = useState('');
   const [usoCfdi, setUsoCfdi] = useState('G03');
 
-  // Método de pago (SPEI activo, Tarjeta preparado como Próximamente)
-  const [metodoPago, setMetodoPago] = useState('spei');
+  const clabeBancaria = '646180157042891035';
+  const titularConcentrador = 'Industrias Wert Operaciones S.A.P.I.';
+  const bancoConcentrador = 'STP / Sistema de Custodia';
 
-  // 2. MOTOR MATEMÁTICO DE COMISIONES ESCALONADAS (WERT)
+  const [folioRastreo] = useState(() => `WERT-${Math.floor(100000 + Math.random() * 900000)}`);
+  const [pinEntrega] = useState(() => `${Math.floor(100000 + Math.random() * 900000)}`);
+
   const calculoFinanciero = useMemo(() => {
     const subtotalServicio = costoRenta + costoFlete;
     let tarifaFija = 0;
@@ -67,32 +62,19 @@ export default function CheckoutPago() {
     let comisionVariable = 0;
 
     if (subtotalServicio <= 5000) {
-      // Escalafón 1: Servicios Cortos (< $5,000)
-      // Si es extensión sobre la marcha, la tarifa base no se vuelve a cobrar
       tarifaFija = esExtension ? 0 : 40.00;
-      porcentajeComision = 0;
-      comisionVariable = 0;
     } else if (subtotalServicio <= 30000) {
-      // Escalafón 2: Medianos ($5,001 a $30,000)
-      // 8.5% inicial, 4.5% renovación
       porcentajeComision = ordenPadreId ? 4.50 : 8.50;
       comisionVariable = Math.round((subtotalServicio * (porcentajeComision / 100)) * 100) / 100;
-      tarifaFija = 0;
     } else {
-      // Escalafón 3: Proyectos Grandes ($30,001 a $180,000)
-      // 3.5% con tope absoluto de $5,000 MXN
       porcentajeComision = 3.50;
-      const comisionCalculada = subtotalServicio * 0.035;
-      comisionVariable = Math.min(Math.round(comisionCalculada * 100) / 100, 5000.00);
-      tarifaFija = 0;
+      comisionVariable = Math.min(Math.round((subtotalServicio * 0.035) * 100) / 100, 5000.00);
     }
 
     const comisionTotalWert = tarifaFija + comisionVariable;
     const netoProveedor = subtotalServicio - comisionTotalWert;
-    const costoPasarela = 0; // SPEI = $0.00
-
     const ivaCalculado = requiereFactura ? Math.round(subtotalServicio * 0.16 * 100) / 100 : 0;
-    const totalGarantia = subtotalServicio + ivaCalculado + costoPasarela;
+    const totalGarantia = subtotalServicio + ivaCalculado;
 
     return {
       subtotalServicio,
@@ -100,7 +82,6 @@ export default function CheckoutPago() {
       porcentajeComision,
       comisionTotalWert,
       netoProveedor,
-      costoPasarela,
       ivaCalculado,
       totalGarantia
     };
@@ -125,13 +106,13 @@ export default function CheckoutPago() {
     async function verificarAutenticacion() {
       const { data: { user: authUser } } = await supabase.auth.getUser();
       if (!authUser) {
-        navigate('/registro-general', { state: { returnUrl: location.pathname, datosPrevios } });
+        navigate('/registro-general?redirect=/checkout/pago');
         return;
       }
       setUser(authUser);
     }
     verificarAutenticacion();
-  }, [navigate, location.pathname, datosPrevios]);
+  }, [navigate]);
 
   const copiarPortapapeles = async (texto, setEstado) => {
     try {
@@ -139,12 +120,6 @@ export default function CheckoutPago() {
       setEstado(true);
       setTimeout(() => setEstado(false), 2500);
     } catch {
-      const input = document.createElement('input');
-      input.value = texto;
-      document.body.appendChild(input);
-      input.select();
-      document.execCommand('copy');
-      document.body.removeChild(input);
       setEstado(true);
       setTimeout(() => setEstado(false), 2500);
     }
@@ -152,27 +127,19 @@ export default function CheckoutPago() {
 
   const handleConfirmarOrden = async () => {
     if (!user) {
-      setErrorMsg('Debes contar con una sesión activa para formalizar la orden.');
+      setErrorMsg('Debes iniciar sesi\u00F3n para confirmar la orden.');
       return;
     }
-
     if (!proveedorId) {
-      setErrorMsg('Error de asignación: No se detectó el arrendador. Vuelve a seleccionar la máquina.');
+      setErrorMsg('No se detect\u00F3 el establecimiento proveedor. Vuelve al cat\u00E1logo.');
       return;
     }
-
     if (proveedorId === user.id) {
-      setErrorMsg('Inconsistencia: No puedes rentarte maquinaria a ti mismo.');
+      setErrorMsg('No puedes generar una orden sobre tu propio inventario.');
       return;
     }
-
-    if (calculoFinanciero.totalGarantia <= 0) {
-      setErrorMsg('El importe total no es válido. Revisa tu cotización.');
-      return;
-    }
-
     if (requiereFactura && (!rfcFiscal.trim() || !razonSocialFiscal.trim() || !codigoPostalFiscal.trim())) {
-      setErrorMsg('Por favor completa los campos fiscales obligatorios para emitir la factura.');
+      setErrorMsg('Completa los datos fiscales obligatorios para CFDI.');
       return;
     }
 
@@ -182,49 +149,57 @@ export default function CheckoutPago() {
     try {
       const nombreCliente = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Cliente Industrias Wert';
       const telefonoCliente = user.user_metadata?.telefono || user.phone || '9610000000';
+      const esEfectivo = metodoPago === 'efectivo' && elegibleEfectivo;
 
       const { error: ordenError } = await supabase
-  .from('ordenes_servicio')
-  .insert({
-    cliente_id: user.id,
-    proveedor_id: proveedorId,
-    orden_padre_id: ordenPadreId,
-    es_extension: esExtension,
-    equipo_nombre: nombreEquipo,
-    municipio_entrega: municipioObra,
-    cliente_nombre: nombreCliente,
-    cliente_telefono: telefonoCliente,
-    tipo_flete: tipoFlete,
-    codigo_entrega_final: `${folioRastreo} | PIN:${pinEntrega}`,
-    estado: 'Pendiente',
-    custodia_actual: 'Arrendador',
-    monto_total: calculoFinanciero.totalGarantia,
-    comision_wert_porcentaje: calculoFinanciero.porcentajeComision,
-    monto_comision_wert: calculoFinanciero.comisionTotalWert,
-    monto_neto_proveedor: calculoFinanciero.netoProveedor,
-    requiere_factura: requiereFactura,
-    iva: calculoFinanciero.ivaCalculado,
-    rfc_fiscal: requiereFactura ? rfcFiscal.trim().toUpperCase() : null,
-    razon_social_fiscal: requiereFactura ? razonSocialFiscal.trim() : null,
-    regimen_fiscal: requiereFactura ? regimenFiscal : null,
-    cp_fiscal: requiereFactura ? codigoPostalFiscal.trim() : null,
-    uso_cfdi: requiereFactura ? usoCfdi : null
-  });
+        .from('ordenes_servicio')
+        .insert({
+          cliente_id: user.id,
+          proveedor_id: proveedorId,
+          orden_padre_id: ordenPadreId,
+          es_extension: esExtension,
+          equipo_nombre: `${nombreEquipo} [${esEfectivo ? 'EFECTIVO' : 'SPEI'}]`,
+          municipio_entrega: municipioObra,
+          cliente_nombre: nombreCliente,
+          cliente_telefono: telefonoCliente,
+          tipo_flete: tipoFlete,
+          codigo_entrega_final: `${folioRastreo} | PIN:${pinEntrega}`,
+          estado: esEfectivo ? 'Confirmada (Efectivo en Sitio)' : 'Pendiente',
+          custodia_actual: esEfectivo ? 'Efectivo Contra Entrega' : 'Custodia SPEI Wert',
+          monto_total: calculoFinanciero.totalGarantia,
+          comision_wert_porcentaje: calculoFinanciero.porcentajeComision,
+          monto_comision_wert: calculoFinanciero.comisionTotalWert,
+          monto_neto_proveedor: calculoFinanciero.netoProveedor,
+          requiere_factura: requiereFactura,
+          iva: calculoFinanciero.ivaCalculado,
+          rfc_fiscal: requiereFactura ? rfcFiscal.trim().toUpperCase() : null,
+          razon_social_fiscal: requiereFactura ? razonSocialFiscal.trim() : null,
+          regimen_fiscal: requiereFactura ? regimenFiscal : null,
+          cp_fiscal: requiereFactura ? codigoPostalFiscal.trim() : null,
+          uso_cfdi: requiereFactura ? usoCfdi : null
+        });
+
       if (ordenError) throw ordenError;
 
-      // Limpiar cache local al completar con éxito
       sessionStorage.removeItem('wert_checkout_cache');
 
-      try {
-        await supabase.from('notificaciones').insert({
+      // Notificación al Cliente + Notificación directa al Proveedor/Banco
+      await supabase.from('notificaciones').insert([
+        {
           usuario_id: user.id,
-          titulo: 'Folio SPEI Generado',
-          mensaje: `Se emitió el folio ${folioRastreo} por $${calculoFinanciero.totalGarantia.toLocaleString('es-MX')} MXN. Realiza la transferencia a la cuenta de custodia.`,
+          titulo: esEfectivo ? `C\u00F3digo de Retiro/Entrega: ${pinEntrega}` : `Folio SPEI Generado: ${folioRastreo}`,
+          mensaje: esEfectivo
+            ? `Tu orden (${nombreEquipo}) por $${calculoFinanciero.totalGarantia.toLocaleString('es-MX')} MXN est\u00E1 confirmada en efectivo. Muestra el PIN ${pinEntrega} al recibir o recoger.`
+            : `Realiza la transferencia SPEI por $${calculoFinanciero.totalGarantia.toLocaleString('es-MX')} MXN con referencia ${folioRastreo}. Tu PIN de entrega es ${pinEntrega}.`,
           leido: false
-        });
-      } catch (notifErr) {
-        console.warn('Aviso notificaciones:', notifErr.message);
-      }
+        },
+        {
+          usuario_id: proveedorId,
+          titulo: `\uD83D\uDD14 Nueva Orden Recibida (${folioRastreo})`,
+          mensaje: `Solicitud de ${nombreEquipo} (${esEfectivo ? 'Pago en efectivo contra entrega' : 'Pago SPEI en proceso'}). C\u00F3digo de validaci\u00F3n de cliente: ${pinEntrega}.`,
+          leido: false
+        }
+      ]);
 
       navigate('/mis-movimientos');
     } catch (err) {
@@ -236,294 +211,195 @@ export default function CheckoutPago() {
 
   return (
     <div style={{ backgroundColor: colors.bg, minHeight: '100vh', color: colors.textMain, fontFamily: 'Arial, sans-serif', padding: '30px 16px', boxSizing: 'border-box' }}>
-      <div style={{ maxWidth: '620px', margin: '0 auto' }}>
-        
+      <div style={{ maxWidth: '640px', margin: '0 auto' }}>
         <p style={{ fontSize: '14px', color: colors.textSecondary, marginBottom: '20px' }}>
           <Link to="/checkout/flete" style={{ color: colors.accent, textDecoration: 'none', fontWeight: 'bold' }}>
-            ← Volver a Configuración de Flete
+            {"\u2190"} Cambiar Log\u00EDstica / Flete
           </Link>
         </p>
 
-        <div style={{ backgroundColor: colors.card, padding: '28px', borderRadius: '10px', border: `1px solid ${colors.border}`, boxShadow: '0 8px 24px rgba(0,0,0,0.3)' }}>
-          
-          <h1 style={{ color: colors.textMain, margin: '0 0 6px 0', fontSize: '22px', textAlign: 'center', fontWeight: 'bold' }}>
-            🔒 Custodia de Pago en Garantía (Escrow)
+        <div style={{ backgroundColor: colors.card, border: `1px solid ${colors.border}`, borderRadius: '10px', padding: '24px' }}>
+          <h1 style={{ margin: '0 0 6px 0', fontSize: '22px', fontWeight: 'bold' }}>
+            {"\uD83D\uDCB3"} Paso 2: M\u00E9todo de Pago y C\u00F3digo de Validaci\u00F3n
           </h1>
-          <p style={{ color: colors.textSecondary, fontSize: '13px', textAlign: 'center', margin: '0 0 20px 0', lineHeight: '1.4' }}>
-            Fondos resguardados de forma neutral por <strong>Industrias Wert</strong>. El pago se liquida al arrendador únicamente cuando la maquinaria arriba a tu obra y verificas su correcto funcionamiento.
+          <p style={{ margin: '0 0 18px 0', fontSize: '13px', color: colors.textSecondary }}>
+            Al confirmar se generar\u00E1 tu <strong>PIN de 6 d\u00EDgitos ({pinEntrega})</strong> para validar la carga o entrega con evidencia fotogr\u00E1fica.
           </p>
 
           {errorMsg && (
-            <div style={{ backgroundColor: colors.errorBg, border: `1px solid ${colors.errorBorder}`, color: colors.textMain, padding: '12px 14px', borderRadius: '6px', fontSize: '14px', marginBottom: '18px' }}>
-              ⚠️ {errorMsg}
+            <div style={{ backgroundColor: colors.errorBg, border: `1px solid ${colors.errorBorder}`, color: colors.textMain, padding: '12px', borderRadius: '6px', fontSize: '13px', marginBottom: '16px' }}>
+              {"\u26A0\uFE0F"} {errorMsg}
             </div>
           )}
 
-          {/* SELECTOR DE MÉTODO DE PAGO */}
+          {/* SELECTOR DE 3 MÉTODOS DE PAGO */}
           <div style={{ marginBottom: '20px' }}>
             <label style={{ display: 'block', fontSize: '12px', color: colors.textSecondary, marginBottom: '8px', textTransform: 'uppercase', fontWeight: 'bold' }}>
-              Método de Liquidación:
+              Selecciona M\u00E9todo de Pago:
             </label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-              
-              {/* SPEI */}
-              <div 
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '10px' }}>
+              {/* 1. SPEI */}
+              <div
                 onClick={() => setMetodoPago('spei')}
-                style={{ 
-                  backgroundColor: metodoPago === 'spei' ? colors.cardInner : colors.bg, 
-                  border: `2px solid ${metodoPago === 'spei' ? colors.accent : colors.border}`, 
-                  padding: '12px', 
-                  borderRadius: '8px', 
+                style={{
+                  backgroundColor: metodoPago === 'spei' ? colors.cardInner : colors.bg,
+                  border: `2px solid ${metodoPago === 'spei' ? colors.accent : colors.border}`,
+                  padding: '12px',
+                  borderRadius: '8px',
                   cursor: 'pointer',
                   textAlign: 'center'
                 }}
               >
-                <div style={{ fontWeight: 'bold', fontSize: '14px', color: colors.textMain }}>🏦 Transferencia SPEI</div>
-                <div style={{ fontSize: '11px', color: '#34D399', marginTop: '2px' }}>$0.00 Comisión pasarela</div>
+                <div style={{ fontWeight: 'bold', fontSize: '14px', color: colors.textMain }}>{"\uD83C\uDFE6"} Transferencia SPEI</div>
+                <div style={{ fontSize: '11px', color: '#34D399', marginTop: '3px' }}>Custodia 100% garantizada</div>
               </div>
 
-              {/* TARJETA (PRÓXIMAMENTE) */}
-              <div 
-                style={{ 
-                  backgroundColor: colors.bg, 
-                  border: `1px dashed ${colors.border}`, 
-                  padding: '12px', 
-                  borderRadius: '8px', 
-                  opacity: 0.65,
-                  cursor: 'not-allowed',
-                  textAlign: 'center',
-                  position: 'relative'
+              {/* 2. EFECTIVO (SOLO PEDIDOS PEQUEÑOS <= $3,000 MXN) */}
+              <div
+                onClick={() => elegibleEfectivo && setMetodoPago('efectivo')}
+                style={{
+                  backgroundColor: metodoPago === 'efectivo' ? colors.cardInner : colors.bg,
+                  border: elegibleEfectivo
+                    ? `2px solid ${metodoPago === 'efectivo' ? colors.accent : colors.border}`
+                    : `1px dashed ${colors.border}`,
+                  padding: '12px',
+                  borderRadius: '8px',
+                  cursor: elegibleEfectivo ? 'pointer' : 'not-allowed',
+                  opacity: elegibleEfectivo ? 1 : 0.55,
+                  textAlign: 'center'
                 }}
               >
-                <div style={{ fontWeight: 'bold', fontSize: '14px', color: colors.textSecondary }}>💳 Tarjeta Débito / Crédito</div>
-                <div style={{ fontSize: '10px', color: colors.goldText, marginTop: '2px', fontWeight: 'bold' }}>
-                  ⏳ PRÓXIMAMENTE
+                <div style={{ fontWeight: 'bold', fontSize: '14px', color: colors.textMain }}>{"\uD83D\uDCB5"} Efectivo en Sitio</div>
+                <div style={{ fontSize: '11px', color: elegibleEfectivo ? '#7EE787' : colors.textSecondary, marginTop: '3px' }}>
+                  {elegibleEfectivo ? 'Disponible (Orden \u2264 $3,000)' : 'Solo en pedidos \u2264 $3,000'}
                 </div>
               </div>
 
+              {/* 3. TARJETA DE CRÉDITO / DÉBITO (FUTURO) */}
+              <div
+                style={{
+                  backgroundColor: colors.bg,
+                  border: `1px dashed ${colors.border}`,
+                  padding: '12px',
+                  borderRadius: '8px',
+                  opacity: 0.6,
+                  cursor: 'not-allowed',
+                  textAlign: 'center'
+                }}
+              >
+                <div style={{ fontWeight: 'bold', fontSize: '14px', color: colors.textSecondary }}>{"\uD83D\uDCB3"} Tarjeta Cr\u00E9dito</div>
+                <div style={{ fontSize: '10px', color: colors.goldText, marginTop: '3px', fontWeight: 'bold' }}>
+                  {"\u23F3"} PR\u00D3XIMAMENTE
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* RESUMEN DE CONTRATACIÓN Y DESGLOSE WERT */}
+          {/* RESUMEN FINANCIERO */}
           <div style={{ backgroundColor: colors.cardInner, padding: '18px', borderRadius: '8px', marginBottom: '20px', border: `1px solid ${colors.border}` }}>
-            <p style={{ margin: '0 0 10px 0', fontWeight: 'bold', color: colors.accent, fontSize: '13px', textTransform: 'uppercase' }}>
-              📋 Desglose Oficial de Operación:
-            </p>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '14px' }}>
-              <span style={{ color: colors.textSecondary }}>Activo / Maquinaria:</span>
-              <strong style={{ color: colors.textMain }}>{nombreEquipo}</strong>
+              <span style={{ color: colors.textSecondary }}>Concepto:</span>
+              <strong style={{ color: colors.textMain, textAlign: 'right', maxWidth: '65%' }}>{nombreEquipo}</strong>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '14px' }}>
-              <span style={{ color: colors.textSecondary }}>Arrendador:</span>
-              <span style={{ color: colors.textMain }}>{empresa}</span>
+              <span style={{ color: colors.textSecondary }}>Establecimiento:</span>
+              <span>{empresa}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '14px' }}>
-              <span style={{ color: colors.textSecondary }}>Destino en Obra:</span>
-              <span style={{ color: colors.textMain }}>📍 {municipioObra}</span>
+              <span style={{ color: colors.textSecondary }}>Subtotal equipo/material:</span>
+              <span>${costoRenta.toLocaleString('es-MX')} MXN</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '14px' }}>
-              <span style={{ color: colors.textSecondary }}>Logística Asignada:</span>
-              <span style={{ color: colors.textMain }}>{tipoFlete === 'plataforma' ? '🚚 Plataforma / Lowboy' : '🚜 Recolección Propia'}</span>
+              <span style={{ color: colors.textSecondary }}>Flete / Log\u00EDstica:</span>
+              <span>${costoFlete.toLocaleString('es-MX')} MXN</span>
             </div>
-            
-            <hr style={{ border: `0.5px solid ${colors.border}`, margin: '12px 0' }} />
-            
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '14px' }}>
-              <span style={{ color: colors.textSecondary }}>Renta base acordada:</span>
-              <span style={{ color: colors.textMain }}>${costoRenta.toLocaleString('es-MX')} MXN</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '14px' }}>
-              <span style={{ color: colors.textSecondary }}>Flete y arrastre técnico:</span>
-              <span style={{ color: colors.textMain }}>${costoFlete.toLocaleString('es-MX')} MXN</span>
-            </div>
-
-            {/* TARIFA ESCROW / SERVICIO */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '14px' }}>
-              <span style={{ color: colors.textSecondary }}>
-                Protección Escrow y Mediación Wert:
-              </span>
-              <span style={{ color: colors.goldText, fontWeight: 'bold' }}>
-                {calculoFinanciero.tarifaFija > 0 
-                  ? `$${calculoFinanciero.tarifaFija.toFixed(2)} MXN (Fija)` 
-                  : `${calculoFinanciero.porcentajeComision}% (${calculoFinanciero.comisionTotalWert.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN)`}
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '14px' }}>
-              <span style={{ color: colors.textSecondary }}>Costo por método de pago (SPEI):</span>
-              <span style={{ color: '#34D399', fontWeight: 'bold' }}>$0.00 MXN</span>
-            </div>
-
             {requiereFactura && (
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '14px' }}>
-                <span style={{ color: colors.textSecondary }}>IVA (16% Fiscal Digital):</span>
-                <span style={{ color: colors.textMain }}>${calculoFinanciero.ivaCalculado.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</span>
+                <span style={{ color: colors.textSecondary }}>IVA (16%):</span>
+                <span>${calculoFinanciero.ivaCalculado.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</span>
               </div>
             )}
-            
-            <hr style={{ border: `0.5px solid ${colors.border}`, margin: '12px 0' }} />
-            
+            <hr style={{ border: `0.5px solid ${colors.border}`, margin: '10px 0' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontWeight: 'bold', fontSize: '15px', color: colors.textMain }}>Total a Liquidar en Garantía:</span>
+              <span style={{ fontWeight: 'bold', fontSize: '15px' }}>Total a Pagar:</span>
               <span style={{ fontWeight: 'bold', color: colors.accent, fontSize: '22px' }}>
-                ${calculoFinanciero.totalGarantia.toLocaleString('es-MX', { minimumFractionDigits: 2 })} <span style={{ fontSize: '13px', color: colors.textSecondary }}>MXN</span>
+                ${calculoFinanciero.totalGarantia.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
               </span>
             </div>
           </div>
 
-          {/* MÓDULO CFDI 4.0 */}
-          <div style={{ backgroundColor: colors.cardInner, padding: '16px', borderRadius: '8px', border: `1px solid ${colors.border}`, marginBottom: '20px' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', fontSize: '14px', fontWeight: 'bold', color: colors.textMain }}>
-              <input
-                type="checkbox"
-                checked={requiereFactura}
-                onChange={(e) => setRequiereFactura(e.target.checked)}
-                style={{ width: '18px', height: '18px', accentColor: colors.accent }}
-              />
-              ¿Requieres Factura Fiscal Digital (CFDI 4.0)? (+16% IVA)
+          {/* CFDI 4.0 */}
+          <div style={{ backgroundColor: colors.cardInner, padding: '14px', borderRadius: '8px', border: `1px solid ${colors.border}`, marginBottom: '18px' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold' }}>
+              <input type="checkbox" checked={requiereFactura} onChange={(e) => setRequiereFactura(e.target.checked)} style={{ width: '17px', height: '17px', accentColor: colors.accent }} />
+              Requiere Factura Fiscal (CFDI 4.0) (+16% IVA)
             </label>
 
             {requiereFactura && (
-              <div style={{ marginTop: '14px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div style={{ marginTop: '12px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div style={{ gridColumn: 'span 2' }}>
-                  <label style={{ display: 'block', fontSize: '11px', color: colors.textSecondary, marginBottom: '4px' }}>Razón Social Fiscal</label>
-                  <input
-                    type="text"
-                    required
-                    value={razonSocialFiscal}
-                    onChange={(e) => setRazonSocialFiscal(e.target.value)}
-                    placeholder="CONSTRUCTORA EJEMPLO S.A. DE C.V."
-                    style={{ width: '100%', padding: '8px', backgroundColor: colors.bg, border: `1px solid ${colors.border}`, borderRadius: '4px', color: '#FFF', boxSizing: 'border-box', fontSize: '13px' }}
-                  />
+                  <input type="text" placeholder="Raz\u00F3n Social" value={razonSocialFiscal} onChange={(e) => setRazonSocialFiscal(e.target.value)} style={{ width: '100%', padding: '8px', backgroundColor: colors.bg, border: `1px solid ${colors.border}`, borderRadius: '4px', color: '#FFF', boxSizing: 'border-box', fontSize: '13px' }} />
                 </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', color: colors.textSecondary, marginBottom: '4px' }}>RFC Oficial</label>
-                  <input
-                    type="text"
-                    required
-                    maxLength={13}
-                    value={rfcFiscal}
-                    onChange={(e) => setRfcFiscal(e.target.value.toUpperCase())}
-                    placeholder="XAXX010101000"
-                    style={{ width: '100%', padding: '8px', backgroundColor: colors.bg, border: `1px solid ${colors.border}`, borderRadius: '4px', color: '#FFF', boxSizing: 'border-box', fontFamily: 'monospace', fontSize: '13px' }}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', color: colors.textSecondary, marginBottom: '4px' }}>Código Postal Fiscal</label>
-                  <input
-                    type="text"
-                    required
-                    maxLength={5}
-                    value={codigoPostalFiscal}
-                    onChange={(e) => setCodigoPostalFiscal(e.target.value)}
-                    placeholder="29000"
-                    style={{ width: '100%', padding: '8px', backgroundColor: colors.bg, border: `1px solid ${colors.border}`, borderRadius: '4px', color: '#FFF', boxSizing: 'border-box', fontSize: '13px' }}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', color: colors.textSecondary, marginBottom: '4px' }}>Régimen Fiscal</label>
-                  <select
-                    value={regimenFiscal}
-                    onChange={(e) => setRegimenFiscal(e.target.value)}
-                    style={{ width: '100%', padding: '8px', backgroundColor: colors.bg, border: `1px solid ${colors.border}`, borderRadius: '4px', color: '#FFF', boxSizing: 'border-box', fontSize: '12px' }}
-                  >
-                    <option value="601">601 - General Personas Morales</option>
-                    <option value="612">612 - Personas Físicas con Actividades Empresariales</option>
-                    <option value="626">626 - RESICO</option>
-                  </select>
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', color: colors.textSecondary, marginBottom: '4px' }}>Uso de CFDI</label>
-                  <select
-                    value={usoCfdi}
-                    onChange={(e) => setUsoCfdi(e.target.value)}
-                    style={{ width: '100%', padding: '8px', backgroundColor: colors.bg, border: `1px solid ${colors.border}`, borderRadius: '4px', color: '#FFF', boxSizing: 'border-box', fontSize: '12px' }}
-                  >
-                    <option value="G03">G03 - Gastos en general</option>
-                    <option value="I08">I08 - Otra maquinaria y equipo</option>
-                    <option value="CP01">CP01 - Pagos</option>
-                  </select>
-                </div>
+                <input type="text" maxLength={13} placeholder="RFC" value={rfcFiscal} onChange={(e) => setRfcFiscal(e.target.value.toUpperCase())} style={{ width: '100%', padding: '8px', backgroundColor: colors.bg, border: `1px solid ${colors.border}`, borderRadius: '4px', color: '#FFF', boxSizing: 'border-box', fontSize: '13px' }} />
+                <input type="text" maxLength={5} placeholder="C\u00F3digo Postal" value={codigoPostalFiscal} onChange={(e) => setCodigoPostalFiscal(e.target.value)} style={{ width: '100%', padding: '8px', backgroundColor: colors.bg, border: `1px solid ${colors.border}`, borderRadius: '4px', color: '#FFF', boxSizing: 'border-box', fontSize: '13px' }} />
+                <select value={regimenFiscal} onChange={(e) => setRegimenFiscal(e.target.value)} style={{ width: '100%', padding: '8px', backgroundColor: colors.bg, border: `1px solid ${colors.border}`, borderRadius: '4px', color: '#FFF', fontSize: '12px' }}>
+                  <option value="601">601 - Personas Morales</option>
+                  <option value="612">612 - Actividad Empresarial</option>
+                  <option value="626">626 - RESICO</option>
+                </select>
+                <select value={usoCfdi} onChange={(e) => setUsoCfdi(e.target.value)} style={{ width: '100%', padding: '8px', backgroundColor: colors.bg, border: `1px solid ${colors.border}`, borderRadius: '4px', color: '#FFF', fontSize: '12px' }}>
+                  <option value="G03">G03 - Gastos en general</option>
+                  <option value="I08">I08 - Maquinaria y equipo</option>
+                </select>
               </div>
             )}
           </div>
 
-          {/* DATOS SPEI */}
-          <div style={{ padding: '18px', backgroundColor: colors.cardInner, borderRadius: '8px', border: `1px solid ${colors.accent}`, marginBottom: '20px' }}>
-            <p style={{ margin: '0 0 10px 0', fontSize: '13px', color: colors.goldText, fontWeight: 'bold', textTransform: 'uppercase', textAlign: 'center' }}>
-              🏦 Instrucciones de Transferencia Bancaria
-            </p>
-
-            <div style={{ marginBottom: '14px' }}>
-              <span style={{ fontSize: '12px', color: colors.textSecondary, display: 'block', marginBottom: '4px' }}>CLABE Interbancaria Puente (Garantía Wert):</span>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                <input 
-                  readOnly 
-                  value={clabeBancaria} 
-                  style={{ flex: 1, minHeight: '44px', backgroundColor: colors.bg, border: `1px solid ${colors.border}`, borderRadius: '6px', color: colors.textMain, fontWeight: 'bold', fontSize: '15px', padding: '0 10px', textAlign: 'center', fontFamily: 'monospace' }} 
-                />
-                <button
-                  type="button"
-                  onClick={() => copiarPortapapeles(clabeBancaria, setCopiadoClabe)}
-                  style={{ minHeight: '44px', minWidth: '95px', backgroundColor: copiadoClabe ? colors.successBg : colors.card, border: `1px solid ${copiadoClabe ? colors.successBorder : colors.border}`, color: colors.textMain, borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}
-                >
-                  {copiadoClabe ? '✓ Copiado' : '📋 Copiar'}
-                </button>
+          {/* INSTRUCCIONES SEGÚN MÉTODO ELEGIDO */}
+          {metodoPago === 'spei' ? (
+            <div style={{ padding: '16px', backgroundColor: colors.cardInner, borderRadius: '8px', border: `1px solid ${colors.accent}`, marginBottom: '18px' }}>
+              <p style={{ margin: '0 0 10px 0', fontSize: '13px', color: colors.goldText, fontWeight: 'bold', textAlign: 'center' }}>
+                {"\uD83C\uDFE6"} Transferencia SPEI en Custodia
+              </p>
+              <div style={{ marginBottom: '10px' }}>
+                <span style={{ fontSize: '11px', color: colors.textSecondary, display: 'block', marginBottom: '4px' }}>CLABE Interbancaria ({bancoConcentrador}):</span>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <input readOnly value={clabeBancaria} style={{ flex: 1, minHeight: '40px', backgroundColor: colors.bg, border: `1px solid ${colors.border}`, borderRadius: '6px', color: colors.textMain, fontWeight: 'bold', textAlign: 'center', fontFamily: 'monospace' }} />
+                  <button type="button" onClick={() => copiarPortapapeles(clabeBancaria, setCopiadoClabe)} style={{ minHeight: '40px', padding: '0 12px', backgroundColor: colors.card, border: `1px solid ${colors.border}`, color: colors.textMain, borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>
+                    {copiadoClabe ? '\u2713 Copiado' : 'Copiar'}
+                  </button>
+                </div>
               </div>
-            </div>
-
-            <div style={{ marginBottom: '14px' }}>
-              <span style={{ fontSize: '12px', color: '#F8B667', display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>Concepto / Folio Único de Conciliación:</span>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                <input 
-                  readOnly 
-                  value={folioRastreo} 
-                  style={{ flex: 1, minHeight: '44px', backgroundColor: colors.bg, border: '1px solid #E58A3C', borderRadius: '6px', color: '#E58A3C', fontWeight: 'bold', fontSize: '16px', padding: '0 10px', textAlign: 'center', fontFamily: 'monospace' }} 
-                />
-                <button
-                  type="button"
-                  onClick={() => copiarPortapapeles(folioRastreo, setCopiadoReferencia)}
-                  style={{ minHeight: '44px', minWidth: '95px', backgroundColor: copiadoReferencia ? colors.successBg : colors.card, border: `1px solid ${copiadoReferencia ? colors.successBorder : colors.border}`, color: colors.textMain, borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}
-                >
-                  {copiadoReferencia ? '✓ Copiado' : '📋 Copiar'}
-                </button>
+              <div>
+                <span style={{ fontSize: '11px', color: colors.accent, display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>Referencia / Concepto:</span>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <input readOnly value={folioRastreo} style={{ flex: 1, minHeight: '40px', backgroundColor: colors.bg, border: `1px solid ${colors.accent}`, borderRadius: '6px', color: colors.accent, fontWeight: 'bold', textAlign: 'center', fontFamily: 'monospace' }} />
+                  <button type="button" onClick={() => copiarPortapapeles(folioRastreo, setCopiadoReferencia)} style={{ minHeight: '40px', padding: '0 12px', backgroundColor: colors.card, border: `1px solid ${colors.border}`, color: colors.textMain, borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>
+                    {copiadoReferencia ? '\u2713 Copiado' : 'Copiar'}
+                  </button>
+                </div>
               </div>
-              <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: colors.textSecondary }}>* Indispensable capturar este concepto exacto en tu banca móvil para conciliación inmediata.</p>
+              <p style={{ margin: '10px 0 0 0', fontSize: '11px', color: colors.textSecondary, textAlign: 'center' }}>
+                Titular: <strong>{titularConcentrador}</strong>
+              </p>
             </div>
-
-            <div style={{ fontSize: '12px', color: colors.textSecondary, textAlign: 'center', lineHeight: '1.4' }}>
-              Beneficiario: <strong style={{ color: colors.textMain }}>{titularConcentrador}</strong> | Banco: <strong style={{ color: colors.textMain }}>{bancoConcentrador}</strong>
+          ) : (
+            <div style={{ padding: '16px', backgroundColor: colors.successBg, borderRadius: '8px', border: `1px solid ${colors.successBorder}`, marginBottom: '18px' }}>
+              <p style={{ margin: '0 0 6px 0', fontSize: '14px', color: '#7EE787', fontWeight: 'bold' }}>
+                {"\uD83D\uDCB5"} Pago en Efectivo Contra Entrega / Retiro Autorizado
+              </p>
+              <p style={{ margin: 0, fontSize: '12px', color: colors.textMain, lineHeight: '1.45' }}>
+                Liquidar\u00E1s <strong>${calculoFinanciero.totalGarantia.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</strong> en efectivo al momento de recibir en obra o recoger en tienda/banco. Deber\u00E1s dictar tu <strong>PIN de 6 d\u00EDgitos ({pinEntrega})</strong> para que el encargado capture la foto de evidencia y cierre la orden.
+              </p>
             </div>
-          </div>
+          )}
 
-          {/* DESLINDE Y COBERTURA DE MEDIACIÓN LEGAL */}
-          <div style={{ backgroundColor: colors.cardInner, padding: '12px 14px', borderRadius: '6px', border: `1px solid ${colors.border}`, fontSize: '11px', color: colors.textSecondary, lineHeight: '1.4', marginBottom: '22px' }}>
-            🛡️ <strong>Garantía Blindada Wert:</strong> Tu dinero queda en custodia neutral. Cuentas con una ventana de 2 horas a partir de la descarga del equipo para certificar horómetro y reportar cualquier falla mecánica antes de la dispersión de fondos al arrendador.
-          </div>
-
-          {/* BOTÓN DE CONFIRMACIÓN */}
-          <button 
-            type="button"
-            onClick={handleConfirmarOrden} 
-            disabled={procesando}
-            style={{ 
-              width: '100%', 
-              minHeight: '48px', 
-              backgroundColor: colors.accent, 
-              color: '#1A2332', 
-              border: 'none', 
-              borderRadius: '6px', 
-              fontWeight: 'bold', 
-              fontSize: '15px', 
-              cursor: procesando ? 'not-allowed' : 'pointer', 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center', 
-              gap: '8px', 
-              boxSizing: 'border-box' 
-            }}
-          >
-            {procesando ? '⏳ Registrando Garantía...' : '✅ Confirmar Solicitud con Folio SPEI'}
+          <button type="button" onClick={handleConfirmarOrden} disabled={procesando} style={{ width: '100%', minHeight: '48px', backgroundColor: colors.accent, color: '#1A2332', border: 'none', borderRadius: '6px', fontWeight: 'bold', fontSize: '15px', cursor: procesando ? 'not-allowed' : 'pointer' }}>
+            {procesando
+              ? '\u23F3 Generando Orden y C\u00F3digo...'
+              : metodoPago === 'efectivo'
+              ? `\u2705 Confirmar en Efectivo y Obtener PIN (${pinEntrega})`
+              : `\u2705 Confirmar con Folio SPEI (${folioRastreo})`}
           </button>
         </div>
       </div>
