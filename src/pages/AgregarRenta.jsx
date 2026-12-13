@@ -20,6 +20,15 @@ L.Icon.Default.mergeOptions({
 const CENTRO_CHIAPAS = [16.7528, -93.1152];
 const MAX_FOTOS = 8;
 
+const CATEGORIAS_EQUIPO = [
+  'Equipo Menor y Herramienta',
+  'Terracer\u00EDas y Excavaci\u00F3n',
+  'Demolici\u00F3n y Trituraci\u00F3n',
+  'Compactaci\u00F3n y Pavimentaci\u00F3n',
+  'Accesorios y Aditamentos',
+  'Energ\u00EDa e Iluminaci\u00F3n'
+];
+
 function ControladorCentro({ posicion }) {
   const map = useMap();
   useEffect(() => {
@@ -31,6 +40,7 @@ function ControladorCentro({ posicion }) {
 }
 
 export default function AgregarRenta() {
+  const [categoriaObra, setCategoriaObra] = useState('Equipo Menor y Herramienta');
   const [tipo, setTipo] = useState('');
   const [marca, setMarca] = useState('');
   const [modelo, setModelo] = useState('');
@@ -49,7 +59,6 @@ export default function AgregarRenta() {
   const [direccion, setDireccion] = useState('Tuxtla Guti\u00E9rrez, Chiapas');
   const [posicion, setPosicion] = useState(CENTRO_CHIAPAS);
 
-  // Derechos y obligaciones configurables por plazo (hora, dia, mes)
   const [tabCondicion, setTabCondicion] = useState('dia');
   const [condiciones, setCondiciones] = useState(() => JSON.parse(JSON.stringify(CONDICIONES_DEFAULT)));
 
@@ -119,7 +128,6 @@ export default function AgregarRenta() {
   const manejarSeleccionArchivos = (e) => {
     const archivos = Array.from(e.target.files || []);
     if (!archivos.length) return;
-
     setErrorFeedback(null);
     const espaciosDisponibles = MAX_FOTOS - imagenesSeleccionadas.length;
     if (espaciosDisponibles <= 0) {
@@ -133,12 +141,8 @@ export default function AgregarRenta() {
         setErrorFeedback(`La imagen "${file.name}" supera los 5 MB permitidos.`);
         continue;
       }
-      validos.push({
-        file,
-        preview: URL.createObjectURL(file)
-      });
+      validos.push({ file, preview: URL.createObjectURL(file) });
     }
-
     setImagenesSeleccionadas((prev) => [...prev, ...validos]);
     e.target.value = '';
   };
@@ -171,7 +175,6 @@ export default function AgregarRenta() {
 
     try {
       const urlsSubidas = [];
-
       if (imagenesSeleccionadas.length > 0) {
         const loteTimestamp = Date.now();
         for (let i = 0; i < imagenesSeleccionadas.length; i++) {
@@ -181,27 +184,22 @@ export default function AgregarRenta() {
 
           const { error: uploadError } = await supabase.storage
             .from('imagenes-maquinaria')
-            .upload(cleanFileName, item.file, {
-              cacheControl: '3600',
-              upsert: false
-            });
+            .upload(cleanFileName, item.file, { cacheControl: '3600', upsert: false });
 
           if (uploadError) {
-            throw new Error(`No se pudo subir la foto #${i + 1} (${uploadError.message}). Verifica que pese menos de 5 MB.`);
+            throw new Error(`No se pudo subir la foto #${i + 1} (${uploadError.message}).`);
           }
 
           const { data: publicUrlData } = supabase.storage
             .from('imagenes-maquinaria')
             .getPublicUrl(cleanFileName);
 
-          if (publicUrlData?.publicUrl) {
-            urlsSubidas.push(publicUrlData.publicUrl);
-          }
+          if (publicUrlData?.publicUrl) urlsSubidas.push(publicUrlData.publicUrl);
         }
       }
 
-      const urlPortada = urlsSubidas[0] || null;
       const pesoNum = parseInt(pesoKg, 10) || 0;
+      const claseFlete = pesoNum <= 1200 ? 'ligero_pickup' : 'cama_baja';
 
       const { error } = await supabase
         .from('productos')
@@ -209,6 +207,10 @@ export default function AgregarRenta() {
           {
             id_arrendador: userId,
             nombre: `${tipo} ${marca.trim()} ${modelo.trim()}`.trim(),
+            tipo_operacion: 'renta',
+            categoria_obra: categoriaObra,
+            unidad_venta: 'dia',
+            clase_flete: claseFlete,
             precio_hora: parseFloat(precioHora) || 0,
             precio_dia: parseFloat(precioDia) || 0,
             precio_mes: parseFloat(precioMes) || 0,
@@ -217,7 +219,7 @@ export default function AgregarRenta() {
             ancho_metros: parseFloat(anchoMetros) || 0,
             alto_metros: parseFloat(altoMetros) || 0,
             ubicacion_almacen: direccion.trim(),
-            foto_url: urlPortada,
+            foto_url: urlsSubidas[0] || null,
             galeria_urls: urlsSubidas,
             condiciones_renta: condiciones,
             horometro: parseFloat(horometro) || 0,
@@ -229,11 +231,10 @@ export default function AgregarRenta() {
         ]);
 
       if (error) throw error;
-
       navigate('/inventario/rentas');
     } catch (err) {
       console.error('Error al dar de alta equipo:', err);
-      setErrorFeedback(err.message || 'No fue posible registrar la maquinaria en la base de datos.');
+      setErrorFeedback(err.message || 'No fue posible registrar el equipo.');
     } finally {
       setLoading(false);
     }
@@ -289,12 +290,11 @@ export default function AgregarRenta() {
   return (
     <div style={{ backgroundColor: colors.bg, minHeight: '100vh', padding: '30px 16px', fontFamily: 'Arial, sans-serif', boxSizing: 'border-box' }}>
       <div style={{ maxWidth: '720px', margin: '0 auto', backgroundColor: colors.card, padding: '30px 24px', borderRadius: '10px', border: `1px solid ${colors.inputBorder}`, boxShadow: '0 8px 24px rgba(0,0,0,0.3)' }}>
-
         <h1 style={{ color: colors.textMain, fontSize: '22px', margin: '0 0 6px 0', textAlign: 'center', fontWeight: 'bold' }}>
-          {"\uD83D\uDE9C"} Alta de Maquinaria y Equipos
+          {"\uD83D\uDE9C"} Alta de Equipo Pesado, Equipo Menor o Accesorio
         </h1>
         <p style={{ color: colors.textSecondary, fontSize: '14px', textAlign: 'center', margin: '0 0 24px 0', lineHeight: '1.4' }}>
-          Registra el equipo con sus especificaciones t\u00E9cnicas, galer\u00EDa y reglas por modalidad de renta.
+          Clasifica tu equipo para que los clientes puedan combinarlo en su carrito y aprovechar un mismo flete.
         </p>
 
         {errorFeedback && (
@@ -304,44 +304,67 @@ export default function AgregarRenta() {
         )}
 
         <form onSubmit={handleSubirMaquinaria} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div>
-            <label style={labelStyle}>Tipo de Equipo / Activo:</label>
-            <select style={inputStyle} value={tipo} onChange={(e) => setTipo(e.target.value)} required>
-              <option value="">-- Selecciona el tipo de equipo --</option>
-              <option value="Excavadora">Excavadora</option>
-              <option value="Retroexcavadora">Retroexcavadora</option>
-              <option value="Cami\u00F3n de Volteo">Cami\u00F3n de Volteo</option>
-              <option value="Vibrocompactador">Vibrocompactador</option>
-              <option value="Motoniveladora">Motoniveladora</option>
-              <option value="Tractor de Orugas">Tractor de Orugas</option>
-              <option value="Minicargador">Minicargador</option>
-              <option value="Torre de Iluminaci\u00F3n">Torre de Iluminaci\u00F3n / Generador</option>
-            </select>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+            <div>
+              <label style={labelStyle}>Categor\u00EDa Operativa:</label>
+              <select style={inputStyle} value={categoriaObra} onChange={(e) => setCategoriaObra(e.target.value)} required>
+                {CATEGORIAS_EQUIPO.map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label style={labelStyle}>Tipo de Equipo / Herramienta:</label>
+              <input
+                style={inputStyle}
+                type="text"
+                list="sugerencias-equipo"
+                placeholder="Ej. Rotomartillo, Bailarina, Excavadora, Martillo Hidr\u00E1ulico"
+                value={tipo}
+                onChange={(e) => setTipo(e.target.value)}
+                required
+              />
+              <datalist id="sugerencias-equipo">
+                <option value="Rotomartillo Demoledor" />
+                <option value="Bailarina / Apisonador" />
+                <option value="Revolvedora de Concreto" />
+                <option value="Vibrador de Concreto" />
+                <option value="Generador / Planta de Luz" />
+                <option value="Excavadora" />
+                <option value="Retroexcavadora" />
+                <option value="Vibrocompactador" />
+                <option value="Martillo Hidr\u00E1ulico (Accesorio)" />
+                <option value="Cuchar\u00F3n / Bote de Zanjeo" />
+              </datalist>
+            </div>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
             <div>
               <label style={labelStyle}>Marca:</label>
-              <input style={inputStyle} type="text" placeholder="Ej. Caterpillar, Komatsu, CASE" value={marca} onChange={(e) => setMarca(e.target.value)} required />
+              <input style={inputStyle} type="text" placeholder="Ej. Bosch, Hilti, Wacker, Caterpillar" value={marca} onChange={(e) => setMarca(e.target.value)} required />
             </div>
             <div>
-              <label style={labelStyle}>Modelo:</label>
-              <input style={inputStyle} type="text" placeholder="Ej. 320D, PC200, 416E" value={modelo} onChange={(e) => setModelo(e.target.value)} required />
+              <label style={labelStyle}>Modelo / Capacidad:</label>
+              <input style={inputStyle} type="text" placeholder="Ej. GSH 16-30, BS60-4As, 320D, 416E" value={modelo} onChange={(e) => setModelo(e.target.value)} required />
             </div>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
             <div>
               <label style={labelStyle}>Hor\u00F3metro Actual (hrs):</label>
-              <input style={inputStyle} type="number" step="0.1" placeholder="Ej. 4250.5" value={horometro} onChange={(e) => setHorometro(e.target.value)} required />
+              <input style={inputStyle} type="number" step="0.1" placeholder="Ej. 0 para equipo menor o 4250" value={horometro} onChange={(e) => setHorometro(e.target.value)} />
             </div>
             <div>
-              <label style={labelStyle}>Peso Operativo (Kg):</label>
-              <input style={inputStyle} type="number" placeholder="Ej. 21000" value={pesoKg} onChange={(e) => setPesoKg(e.target.value)} required />
+              <label style={labelStyle}>Peso Aproximado (Kg) *:</label>
+              <input style={inputStyle} type="number" placeholder="Ej. 18 (rotomartillo) o 21000 (excavadora)" value={pesoKg} onChange={(e) => setPesoKg(e.target.value)} required />
+              <span style={{ fontSize: '11px', color: colors.textSecondary }}>
+                {Number(pesoKg || 0) <= 1200 ? '\uD83D\uDE9A Clasificado autom\u00E1ticamente para Flete Ligero (Pickup/Estaquitas)' : '\uD83D\uDE9B Clasificado para Cama Baja / Lowboy'}
+              </span>
             </div>
           </div>
 
-          {/* GALERÍA MÚLTIPLE DE FOTOS */}
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
               <label style={{ ...labelStyle, marginBottom: 0 }}>
@@ -351,51 +374,19 @@ export default function AgregarRenta() {
                 {imagenesSeleccionadas.length} / {MAX_FOTOS} seleccionadas
               </span>
             </div>
-
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={manejarSeleccionArchivos}
-              style={{
-                width: '100%',
-                padding: '12px',
-                borderRadius: '6px',
-                border: `1px dashed ${colors.inputBorder}`,
-                backgroundColor: colors.inputBg,
-                color: colors.textSecondary,
-                fontSize: '14px',
-                cursor: 'pointer',
-                boxSizing: 'border-box'
-              }}
-            />
+            <input type="file" accept="image/*" multiple onChange={manejarSeleccionArchivos} style={{ width: '100%', padding: '12px', borderRadius: '6px', border: `1px dashed ${colors.inputBorder}`, backgroundColor: colors.inputBg, color: colors.textSecondary, fontSize: '14px', cursor: 'pointer', boxSizing: 'border-box' }} />
 
             {imagenesSeleccionadas.length > 0 && (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '10px', marginTop: '12px' }}>
                 {imagenesSeleccionadas.map((item, idx) => (
-                  <div
-                    key={item.preview}
-                    style={{
-                      position: 'relative',
-                      backgroundColor: colors.inputBg,
-                      borderRadius: '6px',
-                      border: idx === 0 ? `2px solid ${colors.accent}` : `1px solid ${colors.inputBorder}`,
-                      overflow: 'hidden'
-                    }}
-                  >
+                  <div key={item.preview} style={{ position: 'relative', backgroundColor: colors.inputBg, borderRadius: '6px', border: idx === 0 ? `2px solid ${colors.accent}` : `1px solid ${colors.inputBorder}`, overflow: 'hidden' }}>
                     <img src={item.preview} alt={`Vista ${idx + 1}`} style={{ width: '100%', height: '95px', objectFit: 'cover', display: 'block' }} />
                     {idx === 0 ? (
-                      <span style={{ position: 'absolute', top: '4px', left: '4px', backgroundColor: colors.accent, color: '#1A2332', fontSize: '10px', fontWeight: 'bold', padding: '2px 6px', borderRadius: '4px' }}>
-                        PORTADA
-                      </span>
+                      <span style={{ position: 'absolute', top: '4px', left: '4px', backgroundColor: colors.accent, color: '#1A2332', fontSize: '10px', fontWeight: 'bold', padding: '2px 6px', borderRadius: '4px' }}>PORTADA</span>
                     ) : (
-                      <button type="button" onClick={() => moverAPortada(idx)} style={{ position: 'absolute', top: '4px', left: '4px', backgroundColor: 'rgba(26, 35, 50, 0.88)', color: colors.textMain, fontSize: '10px', border: `1px solid ${colors.inputBorder}`, padding: '2px 6px', borderRadius: '4px', cursor: 'pointer' }}>
-                        Hacer portada
-                      </button>
+                      <button type="button" onClick={() => moverAPortada(idx)} style={{ position: 'absolute', top: '4px', left: '4px', backgroundColor: 'rgba(26, 35, 50, 0.88)', color: colors.textMain, fontSize: '10px', border: `1px solid ${colors.inputBorder}`, padding: '2px 6px', borderRadius: '4px', cursor: 'pointer' }}>Hacer portada</button>
                     )}
-                    <button type="button" onClick={() => eliminarFoto(idx)} title="Quitar foto" style={{ position: 'absolute', top: '4px', right: '4px', width: '22px', height: '22px', borderRadius: '50%', border: 'none', backgroundColor: 'rgba(180, 40, 40, 0.9)', color: '#FFF', fontWeight: 'bold', fontSize: '12px', cursor: 'pointer', lineHeight: '1' }}>
-                      \u00D7
-                    </button>
+                    <button type="button" onClick={() => eliminarFoto(idx)} style={{ position: 'absolute', top: '4px', right: '4px', width: '22px', height: '22px', borderRadius: '50%', border: 'none', backgroundColor: 'rgba(180, 40, 40, 0.9)', color: '#FFF', fontWeight: 'bold', fontSize: '12px', cursor: 'pointer' }}>\u00D7</button>
                   </div>
                 ))}
               </div>
@@ -403,7 +394,7 @@ export default function AgregarRenta() {
           </div>
 
           <div>
-            <label style={labelStyle}>Dimensiones para Flete (Largo \u00D7 Ancho \u00D7 Alto en metros):</label>
+            <label style={labelStyle}>Dimensiones (Largo \u00D7 Ancho \u00D7 Alto en metros - opcional):</label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
               <input style={inputStyle} type="number" step="0.01" placeholder="Largo (m)" value={largoMetros} onChange={(e) => setLargoMetros(e.target.value)} />
               <input style={inputStyle} type="number" step="0.01" placeholder="Ancho (m)" value={anchoMetros} onChange={(e) => setAnchoMetros(e.target.value)} />
@@ -412,11 +403,9 @@ export default function AgregarRenta() {
           </div>
 
           <div>
-            <label style={labelStyle}>Patio Base / Ubicaci\u00F3n de Resguardo:</label>
-            <input style={inputStyle} type="text" placeholder="Ej. Tuxtla Guti\u00E9rrez, Chiapa de Corzo, Berrioz\u00E1bal" value={direccion} onChange={(e) => setDireccion(e.target.value)} required />
-
-            <p style={{ fontSize: '13px', color: colors.textSecondary, margin: '8px 0 6px 0' }}>Toca el mapa para fijar el punto de patio (permanece oculto al p\u00FAblico):</p>
-            <div style={{ width: '100%', height: '180px', borderRadius: '6px', overflow: 'hidden', border: `1px solid ${colors.inputBorder}` }}>
+            <label style={labelStyle}>Ubicaci\u00F3n de Resguardo / Local:</label>
+            <input style={inputStyle} type="text" placeholder="Ej. Tuxtla Guti\u00E9rrez, Chiapa de Corzo" value={direccion} onChange={(e) => setDireccion(e.target.value)} required />
+            <div style={{ width: '100%', height: '160px', borderRadius: '6px', overflow: 'hidden', border: `1px solid ${colors.inputBorder}`, marginTop: '8px' }}>
               <MapContainer center={posicion} zoom={13} style={{ width: '100%', height: '100%' }}>
                 <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                 <ControladorCentro posicion={posicion} />
@@ -427,136 +416,53 @@ export default function AgregarRenta() {
           </div>
 
           <div>
-            <label style={labelStyle}>Esquema de Precios (Tarifas de Renta):</label>
+            <label style={labelStyle}>Tarifas de Renta ($ MXN):</label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
               <div>
-                <span style={{ fontSize: '12px', color: colors.textSecondary, display: 'block', marginBottom: '4px' }}>Tarifa Hora ($ MXN):</span>
-                <input style={inputStyle} type="number" placeholder="Ej. 850" value={precioHora} onChange={(e) => setPrecioHora(e.target.value)} />
+                <span style={{ fontSize: '12px', color: colors.textSecondary, display: 'block', marginBottom: '4px' }}>Tarifa Hora:</span>
+                <input style={inputStyle} type="number" placeholder="Ej. 150" value={precioHora} onChange={(e) => setPrecioHora(e.target.value)} />
               </div>
               <div>
-                <span style={{ fontSize: '12px', color: colors.accent, display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>Tarifa D\u00EDa ($ MXN) *:</span>
-                <input style={inputStyle} type="number" required placeholder="Ej. 6500" value={precioDia} onChange={(e) => setPrecioDia(e.target.value)} />
+                <span style={{ fontSize: '12px', color: colors.accent, display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>Tarifa D\u00EDa *:</span>
+                <input style={inputStyle} type="number" required placeholder="Ej. 450" value={precioDia} onChange={(e) => setPrecioDia(e.target.value)} />
               </div>
               <div>
-                <span style={{ fontSize: '12px', color: colors.textSecondary, display: 'block', marginBottom: '4px' }}>Tarifa Mes ($ MXN):</span>
-                <input style={inputStyle} type="number" placeholder="Ej. 120000" value={precioMes} onChange={(e) => setPrecioMes(e.target.value)} />
+                <span style={{ fontSize: '12px', color: colors.textSecondary, display: 'block', marginBottom: '4px' }}>Tarifa Mes:</span>
+                <input style={inputStyle} type="number" placeholder="Ej. 8500" value={precioMes} onChange={(e) => setPrecioMes(e.target.value)} />
               </div>
             </div>
           </div>
 
-          {/* DERECHOS Y OBLIGACIONES POR PLAZO (HORA / DÍA / MES) */}
-          <div style={{ backgroundColor: colors.cardInner, border: `1px solid ${colors.inputBorder}`, borderRadius: '8px', padding: '18px' }}>
-            <h3 style={{ margin: '0 0 6px 0', color: colors.accent, fontSize: '15px', fontWeight: 'bold' }}>
-              {"\u2696\uFE0F"} Derechos y Obligaciones por Modalidad de Renta
+          <div style={{ backgroundColor: colors.cardInner, border: `1px solid ${colors.inputBorder}`, borderRadius: '8px', padding: '16px' }}>
+            <h3 style={{ margin: '0 0 8px 0', color: colors.accent, fontSize: '14px', fontWeight: 'bold' }}>
+              {"\u2696\uFE0F"} Derechos y Obligaciones por Modalidad
             </h3>
-            <p style={{ margin: '0 0 14px 0', fontSize: '12px', color: colors.textSecondary, lineHeight: '1.4' }}>
-              Ya prellenamos las condiciones est\u00E1ndar de obra en M\u00E9xico para cada plazo. Puedes ajustarlas por modalidad si tu equipo incluye operador, traslado o reglas especiales:
-            </p>
-
-            {/* Pestañas Hora / Día / Mes */}
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '14px' }}>
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
               {[
-                { key: 'hora', label: '\u23F1\uFE0F Por Hora' },
-                { key: 'dia', label: '\uD83D\uDCC5 Por D\u00EDa' },
-                { key: 'mes', label: '\uD83D\uDDD3\uFE0F Por Mes' }
+                { key: 'hora', label: 'Por Hora' },
+                { key: 'dia', label: 'Por D\u00EDa' },
+                { key: 'mes', label: 'Por Mes' }
               ].map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => setTabCondicion(t.key)}
-                  style={{
-                    flex: 1,
-                    minHeight: '40px',
-                    borderRadius: '6px',
-                    border: tabCondicion === t.key ? 'none' : `1px solid ${colors.inputBorder}`,
-                    backgroundColor: tabCondicion === t.key ? colors.accent : colors.card,
-                    color: tabCondicion === t.key ? '#1A2332' : colors.textMain,
-                    fontWeight: 'bold',
-                    fontSize: '13px',
-                    cursor: 'pointer'
-                  }}
-                >
+                <button key={t.key} type="button" onClick={() => setTabCondicion(t.key)} style={{ flex: 1, minHeight: '36px', borderRadius: '6px', border: tabCondicion === t.key ? 'none' : `1px solid ${colors.inputBorder}`, backgroundColor: tabCondicion === t.key ? colors.accent : colors.card, color: tabCondicion === t.key ? '#1A2332' : colors.textMain, fontWeight: 'bold', fontSize: '12px', cursor: 'pointer' }}>
                   {t.label}
                 </button>
               ))}
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div>
-                <span style={{ fontSize: '12px', fontWeight: 'bold', color: colors.textMain, display: 'block', marginBottom: '4px' }}>
-                  1. Mantenimiento, cuidado diario y da\u00F1os por mal uso:
-                </span>
-                <textarea rows="2" style={{ ...inputStyle, minHeight: '56px', resize: 'vertical' }} value={condActual.mantenimiento} onChange={(e) => actualizarCampoCondicion('mantenimiento', e.target.value)} />
-              </div>
-
-              <div>
-                <span style={{ fontSize: '12px', fontWeight: 'bold', color: colors.textMain, display: 'block', marginBottom: '4px' }}>
-                  2. Transporte, maniobras y condiciones de devoluci\u00F3n:
-                </span>
-                <textarea rows="2" style={{ ...inputStyle, minHeight: '56px', resize: 'vertical' }} value={condActual.transporte} onChange={(e) => actualizarCampoCondicion('transporte', e.target.value)} />
-              </div>
-
-              <div>
-                <span style={{ fontSize: '12px', fontWeight: 'bold', color: colors.textMain, display: 'block', marginBottom: '4px' }}>
-                  3. Operador, combustible y consumibles:
-                </span>
-                <textarea rows="2" style={{ ...inputStyle, minHeight: '56px', resize: 'vertical' }} value={condActual.operacion_combustible} onChange={(e) => actualizarCampoCondicion('operacion_combustible', e.target.value)} />
-              </div>
-
-              <div>
-                <span style={{ fontSize: '12px', fontWeight: 'bold', color: colors.textMain, display: 'block', marginBottom: '4px' }}>
-                  4. Seguros, robo, resguardo y da\u00F1os a terceros:
-                </span>
-                <textarea rows="2" style={{ ...inputStyle, minHeight: '56px', resize: 'vertical' }} value={condActual.seguros_resguardo} onChange={(e) => actualizarCampoCondicion('seguros_resguardo', e.target.value)} />
-              </div>
-
-              <div>
-                <span style={{ fontSize: '12px', fontWeight: 'bold', color: colors.textMain, display: 'block', marginBottom: '4px' }}>
-                  5. Equipo de reemplazo y prohibici\u00F3n de subarrendamiento:
-                </span>
-                <textarea rows="2" style={{ ...inputStyle, minHeight: '56px', resize: 'vertical' }} value={condActual.reemplazo_subarriendo} onChange={(e) => actualizarCampoCondicion('reemplazo_subarriendo', e.target.value)} />
-              </div>
-
-              <div>
-                <span style={{ fontSize: '12px', color: colors.textSecondary, display: 'block', marginBottom: '4px' }}>
-                  Cl\u00E1usula o nota adicional para esta modalidad (opcional):
-                </span>
-                <input type="text" placeholder="Ej. M\u00EDnimo 4 horas por salida, o incluye kit de herramientas..." style={inputStyle} value={condActual.notas_extra || ''} onChange={(e) => actualizarCampoCondicion('notas_extra', e.target.value)} />
-              </div>
-
-              {/* Punto 6: Administrado por Industrias Wert */}
-              <div style={{ backgroundColor: colors.goldBg, border: `1px solid ${colors.goldBorder}`, borderRadius: '6px', padding: '10px 12px', marginTop: '4px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 'bold', color: colors.goldText, display: 'block', marginBottom: '3px' }}>
-                  6. Pagos, Dep\u00F3sitos en Custodia y Facturaci\u00F3n (Respaldo Industrias Wert):
-                </span>
-                <p style={{ margin: 0, fontSize: '12px', color: colors.textMain, lineHeight: '1.4' }}>
-                  {CLAUSULA_PAGOS_WERT}
-                </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <textarea rows="2" style={{ ...inputStyle, minHeight: '50px' }} value={condActual.mantenimiento} onChange={(e) => actualizarCampoCondicion('mantenimiento', e.target.value)} />
+              <textarea rows="2" style={{ ...inputStyle, minHeight: '50px' }} value={condActual.transporte} onChange={(e) => actualizarCampoCondicion('transporte', e.target.value)} />
+              <textarea rows="2" style={{ ...inputStyle, minHeight: '50px' }} value={condActual.operacion_combustible} onChange={(e) => actualizarCampoCondicion('operacion_combustible', e.target.value)} />
+              <textarea rows="2" style={{ ...inputStyle, minHeight: '50px' }} value={condActual.seguros_resguardo} onChange={(e) => actualizarCampoCondicion('seguros_resguardo', e.target.value)} />
+              <textarea rows="2" style={{ ...inputStyle, minHeight: '50px' }} value={condActual.reemplazo_subarriendo} onChange={(e) => actualizarCampoCondicion('reemplazo_subarriendo', e.target.value)} />
+              <div style={{ backgroundColor: colors.goldBg, border: `1px solid ${colors.goldBorder}`, borderRadius: '6px', padding: '8px 10px', fontSize: '11px', color: colors.textMain }}>
+                <strong style={{ color: colors.goldText }}>6. Pagos y Custodia Wert:</strong> {CLAUSULA_PAGOS_WERT}
               </div>
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              width: '100%',
-              minHeight: '48px',
-              backgroundColor: colors.accent,
-              color: '#1A2332',
-              border: 'none',
-              borderRadius: '6px',
-              cursor: loading ? 'not-allowed' : 'pointer',
-              fontWeight: 'bold',
-              fontSize: '16px',
-              marginTop: '10px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px'
-            }}
-          >
-            {loading ? '\u23F3 Subiendo galer\u00EDa y publicando...' : '\uD83D\uDE9C Registrar y Publicar Maquinaria'}
+          <button type="submit" disabled={loading} style={{ width: '100%', minHeight: '48px', backgroundColor: colors.accent, color: '#1A2332', border: 'none', borderRadius: '6px', cursor: loading ? 'not-allowed' : 'pointer', fontWeight: 'bold', fontSize: '16px' }}>
+            {loading ? '\u23F3 Guardando en cat\u00E1logo...' : '\uD83D\uDE9C Publicar Equipo en Cat\u00E1logo'}
           </button>
         </form>
       </div>
