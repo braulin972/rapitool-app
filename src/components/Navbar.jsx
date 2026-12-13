@@ -256,25 +256,6 @@ export default function Navbar() {
           )}
         </div>
       </div>
-
-      {/* Sub-barra de categorías públicas */}
-      <nav style={{ backgroundColor: '#161616', padding: '9px 20px', display: 'flex', gap: '20px', flexWrap: 'wrap', fontSize: '13px', borderBottom: '1px solid #222', color: '#CCC' }}>
-        <span style={{ color: '#FAD02C', fontWeight: 'bold', cursor: 'pointer' }} onClick={() => navigate('/')}>
-          {"🏗️"} Todo el Catálogo
-        </span>
-        <span style={{ cursor: 'pointer' }} onClick={() => navigate('/?cat=Equipo%20Menor%20y%20Herramienta')}>
-          {"🔨"} Equipo Menor (Rotomartillos / Bailarinas)
-        </span>
-        <span style={{ cursor: 'pointer' }} onClick={() => navigate('/?cat=Terracer%C3%ADas%20y%20Excavaci%C3%B3n')}>
-          {"🚜"} Maquinaria Pesada
-        </span>
-        <span style={{ cursor: 'pointer' }} onClick={() => navigate('/?cat=Accesorios%20y%20Aditamentos')}>
-          {"🔧"} Accesorios
-        </span>
-        <span style={{ cursor: 'pointer' }} onClick={() => navigate('/?cat=Materiales%20de%20Construcci%C3%B3n')}>
-          {"🧱"} Materiales y Bancos
-        </span>
-      </nav>
     </header>
   );
 }
