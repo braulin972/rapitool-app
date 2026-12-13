@@ -1,26 +1,37 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { useNavigate, Link } from 'react-router-dom';
+import { activarNotificacionesPush, mostrarAlertaLocal } from '../utils/pushNotifications';
 
 export default function Notificaciones() {
   const [lista, setLista] = useState([]);
+  const [userId, setUserId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState(null);
+  const [permisoPush, setPermisoPush] = useState(
+    typeof Notification !== 'undefined' ? Notification.permission : 'default'
+  );
+  const [activandoPush, setActivandoPush] = useState(false);
   const navigate = useNavigate();
 
   const colors = {
     bg: '#202B3C',
     card: '#2A374A',
     cardRead: '#1E2735',
+    cardInner: '#1A2332',
     textMain: '#F4EFE6',
     textSecondary: '#C5D1E0',
     accent: '#E58A3C',
     inputBorder: '#3F4E65',
     unreadBorder: '#E58A3C',
-    readBorder: '#324158'
+    readBorder: '#324158',
+    greenBg: '#1F3D2B',
+    greenBorder: '#2E6343'
   };
 
   useEffect(() => {
+    let canalRealtime = null;
+
     async function inicializar() {
       try {
         setLoading(true);
@@ -32,22 +43,53 @@ export default function Notificaciones() {
           return;
         }
 
-        await obtenerNotificaciones(session.user.id);
+        const uid = session.user.id;
+        setUserId(uid);
+        await obtenerNotificaciones(uid);
+
+        // Escucha en tiempo real cualquier nueva notificación para este usuario
+        canalRealtime = supabase
+          .channel(`notificaciones-${uid}`)
+          .on(
+            'postgres_changes',
+            {
+              event: 'INSERT',
+              schema: 'public',
+              table: 'notificaciones',
+              filter: `usuario_id=eq.${uid}`
+            },
+            (payload) => {
+              const nueva = payload.new;
+              if (nueva) {
+                setLista((prev) => [nueva, ...prev]);
+                mostrarAlertaLocal(
+                  nueva.titulo || 'Nuevo aviso Industrias Wert',
+                  nueva.mensaje || 'Revisa tu bandeja operativa.',
+                  '/notificaciones'
+                );
+              }
+            }
+          )
+          .subscribe();
       } catch (err) {
         console.error('Error al inicializar notificaciones:', err);
       } finally {
         setLoading(false);
       }
     }
+
     inicializar();
+
+    return () => {
+      if (canalRealtime) supabase.removeChannel(canalRealtime);
+    };
   }, [navigate]);
 
-  const obtenerNotificaciones = async (userId) => {
-    // Consulta resiliente tolerando 'created_at' o id decreciente
+  const obtenerNotificaciones = async (uid) => {
     const { data, error } = await supabase
       .from('notificaciones')
       .select('*')
-      .eq('usuario_id', userId)
+      .eq('usuario_id', uid)
       .order('id', { ascending: false });
 
     if (!error && data) {
@@ -55,8 +97,20 @@ export default function Notificaciones() {
     }
   };
 
+  const manejarActivarPush = async () => {
+    if (!userId) return;
+    setActivandoPush(true);
+    setFeedback(null);
+    const res = await activarNotificacionesPush(userId);
+    if (typeof Notification !== 'undefined') {
+      setPermisoPush(Notification.permission);
+    }
+    setFeedback(res.mensaje);
+    setActivandoPush(false);
+    setTimeout(() => setFeedback(null), 5000);
+  };
+
   const marcarComoLeida = async (id) => {
-    // Actualización optimista local
     setLista(prev => prev.map(n => n.id === id ? { ...n, leido: true } : n));
 
     const { error } = await supabase
@@ -90,7 +144,7 @@ export default function Notificaciones() {
   if (loading) {
     return (
       <div style={{ minHeight: '85vh', backgroundColor: colors.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: colors.textMain, fontFamily: 'Arial, sans-serif' }}>
-        <p style={{ fontSize: '18px' }}>⏳ Sincronizando centro de avisos...</p>
+        <p style={{ fontSize: '18px' }}>{"\u23F3"} Sincronizando centro de avisos...</p>
       </div>
     );
   }
@@ -98,62 +152,112 @@ export default function Notificaciones() {
   return (
     <div style={{ backgroundColor: colors.bg, minHeight: '85vh', color: colors.textMain, fontFamily: 'Arial, sans-serif', padding: '30px 16px', boxSizing: 'border-box' }}>
       <div style={{ maxWidth: '680px', margin: '0 auto' }}>
-        
+
         {/* CABECERA */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', borderBottom: `1px solid ${colors.inputBorder}`, paddingBottom: '16px', marginBottom: '20px' }}>
           <div>
             <h1 style={{ fontSize: '22px', margin: '0 0 4px 0', fontWeight: 'bold', color: colors.textMain }}>
-              🔔 Alertas y Confirmaciones
+              {"\uD83D\uDD14"} Alertas y Confirmaciones
             </h1>
             <p style={{ margin: 0, fontSize: '13px', color: colors.textSecondary }}>
-              Avisos operativos sobre rentas, fletes y material en banco
+              Avisos operativos sobre rentas, equipo menor, fletes y materiales
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {lista.some(n => !n.leido) && (
-              <button 
+              <button
                 onClick={marcarTodasComoLeidas}
-                style={{ 
+                style={{
                   minHeight: '40px',
-                  padding: '0 14px', 
-                  backgroundColor: 'transparent', 
-                  border: `1px solid ${colors.inputBorder}`, 
-                  borderRadius: '6px', 
-                  color: colors.textSecondary, 
-                  fontSize: '13px', 
+                  padding: '0 14px',
+                  backgroundColor: 'transparent',
+                  border: `1px solid ${colors.inputBorder}`,
+                  borderRadius: '6px',
+                  color: colors.textSecondary,
+                  fontSize: '13px',
                   cursor: 'pointer',
-                  fontWeight: 'bold' 
+                  fontWeight: 'bold'
                 }}
               >
-                Marcar todas leídas
+                Marcar todas le\u00EDdas
               </button>
             )}
-            
-            <Link 
-              to="/" 
-              style={{ 
-                minHeight: '40px', 
-                padding: '0 14px', 
-                backgroundColor: colors.card, 
-                border: `1px solid ${colors.inputBorder}`, 
-                borderRadius: '6px', 
-                color: colors.textMain, 
-                fontSize: '13px', 
-                textDecoration: 'none', 
-                display: 'inline-flex', 
-                alignItems: 'center', 
-                fontWeight: 'bold' 
+
+            <Link
+              to="/"
+              style={{
+                minHeight: '40px',
+                padding: '0 14px',
+                backgroundColor: colors.card,
+                border: `1px solid ${colors.inputBorder}`,
+                borderRadius: '6px',
+                color: colors.textMain,
+                fontSize: '13px',
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                fontWeight: 'bold'
               }}
             >
-              ← Volver
+              {"\u2190"} Volver al Cat\u00E1logo
             </Link>
           </div>
         </div>
 
+        {/* TARJETA DE ACTIVACIÓN PUSH / APP MÓVIL */}
+        <div style={{
+          backgroundColor: permisoPush === 'granted' ? colors.greenBg : colors.cardInner,
+          border: `1px solid ${permisoPush === 'granted' ? colors.greenBorder : colors.accent}`,
+          borderRadius: '8px',
+          padding: '16px',
+          marginBottom: '20px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '12px'
+        }}>
+          <div style={{ flex: 1, minWidth: '240px' }}>
+            <h3 style={{ margin: '0 0 4px 0', fontSize: '15px', color: colors.textMain }}>
+              {permisoPush === 'granted'
+                ? '\u2705 Alertas Directas Activadas en este Dispositivo'
+                : '\uD83D\uDCF2 Recibe Notificaciones Directas en tu Celular'}
+            </h3>
+            <p style={{ margin: 0, fontSize: '12px', color: colors.textSecondary, lineHeight: '1.4' }}>
+              {permisoPush === 'granted'
+                ? 'Te avisaremos al instante cuando entre un pedido, pago SPEI o solicitud de retiro sin tener que revisar diario. Tip: instala la app desde el menú de tu navegador ("Agregar a pantalla de inicio").'
+                : 'Activa las notificaciones para enterarte al momento cuando un cliente rente tu equipo o compre material.'}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={manejarActivarPush}
+            disabled={activandoPush}
+            style={{
+              minHeight: '44px',
+              padding: '0 16px',
+              backgroundColor: permisoPush === 'granted' ? colors.card : colors.accent,
+              color: permisoPush === 'granted' ? colors.textMain : '#1A2332',
+              border: permisoPush === 'granted' ? `1px solid ${colors.inputBorder}` : 'none',
+              borderRadius: '6px',
+              fontWeight: 'bold',
+              fontSize: '13px',
+              cursor: activandoPush ? 'not-allowed' : 'pointer'
+            }}
+          >
+            {activandoPush
+              ? 'Vinculando...'
+              : permisoPush === 'granted'
+              ? '\uD83D\uDD04 Re-sincronizar Push'
+              : '\uD83D\uDD14 Activar Alertas Push'}
+          </button>
+        </div>
+
         {feedback && (
-          <div style={{ backgroundColor: '#442226', border: '1px solid #77333B', color: colors.textMain, padding: '10px', borderRadius: '6px', fontSize: '13px', marginBottom: '16px' }}>
-            ⚠️ {feedback}
+          <div style={{ backgroundColor: colors.cardInner, border: `1px solid ${colors.accent}`, color: colors.textMain, padding: '12px', borderRadius: '6px', fontSize: '13px', marginBottom: '16px' }}>
+            {feedback}
           </div>
         )}
 
@@ -168,8 +272,8 @@ export default function Notificaciones() {
             {lista.map((n) => {
               const fechaTexto = n.created_at || n.creado_at;
               return (
-                <div 
-                  key={n.id} 
+                <div
+                  key={n.id}
                   style={{
                     backgroundColor: n.leido ? colors.cardRead : colors.card,
                     border: `1px solid ${n.leido ? colors.readBorder : colors.inputBorder}`,
@@ -185,30 +289,30 @@ export default function Notificaciones() {
                 >
                   <div style={{ flex: 1 }}>
                     <h3 style={{ margin: '0 0 4px 0', color: n.leido ? colors.textSecondary : colors.textMain, fontSize: '16px', fontWeight: 'bold' }}>
-                      {n.titulo || 'Aviso de Operación'}
+                      {n.titulo || 'Aviso de Operaci\u00F3n'}
                     </h3>
                     <p style={{ margin: '0 0 6px 0', color: colors.textSecondary, fontSize: '14px', lineHeight: '1.4' }}>
                       {n.mensaje}
                     </p>
                     {fechaTexto && (
                       <span style={{ color: '#8898AA', fontSize: '12px' }}>
-                        🕒 {new Date(fechaTexto).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' })}
+                        {"\uD83D\uDD52"} {new Date(fechaTexto).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' })}
                       </span>
                     )}
                   </div>
 
                   {!n.leido && (
-                    <button 
+                    <button
                       onClick={() => marcarComoLeida(n.id)}
-                      style={{ 
+                      style={{
                         minHeight: '44px',
-                        padding: '0 14px', 
-                        backgroundColor: colors.accent, 
-                        color: '#1A2332', 
-                        border: 'none', 
-                        borderRadius: '6px', 
-                        fontSize: '13px', 
-                        fontWeight: 'bold', 
+                        padding: '0 14px',
+                        backgroundColor: colors.accent,
+                        color: '#1A2332',
+                        border: 'none',
+                        borderRadius: '6px',
+                        fontSize: '13px',
+                        fontWeight: 'bold',
                         cursor: 'pointer',
                         whiteSpace: 'nowrap',
                         display: 'flex',
@@ -216,7 +320,7 @@ export default function Notificaciones() {
                         gap: '6px'
                       }}
                     >
-                      ✔ Leída
+                      {"\u2714"} Le\u00EDda
                     </button>
                   )}
                 </div>

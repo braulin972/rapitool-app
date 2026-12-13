@@ -1,10 +1,13 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import { BrowserRouter } from 'react-router-dom'
-import App from './App.jsx'
-import './index.css'
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
+import App from './App.jsx';
+import './index.css';
+import { registrarServiceWorker } from './utils/pushNotifications';
 
-const rootElement = document.getElementById('root')
+registrarServiceWorker();
+
+const rootElement = document.getElementById('root');
 
 if (rootElement) {
   createRoot(rootElement).render(
@@ -13,5 +16,5 @@ if (rootElement) {
         <App />
       </BrowserRouter>
     </StrictMode>
-  )
+  );
 }
