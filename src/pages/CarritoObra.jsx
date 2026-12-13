@@ -29,7 +29,7 @@ export default function CarritoObra() {
       acc[pid] = {
         proveedorId: pid,
         empresa: item.empresa || 'Establecimiento Afiliado Wert',
-        municipio: item.municipio || 'Tuxtla Guti\u00E9rrez, Chiapas',
+        municipio: item.municipio || 'Tuxtla Gutiérrez, Chiapas',
         productos: [],
         pesoTotalKg: 0,
         subtotalGrupo: 0,
@@ -84,7 +84,7 @@ export default function CarritoObra() {
       proveedorId: prod.id_arrendador,
       nombreEquipo: prod.nombre,
       empresa: grupoExistente?.empresa || 'Mismo Establecimiento',
-      municipio: grupoExistente?.municipio || 'Tuxtla Guti\u00E9rrez, Chiapas',
+      municipio: grupoExistente?.municipio || 'Tuxtla Gutiérrez, Chiapas',
       tipoOperacion: prod.tipo_operacion || 'renta',
       unidadVenta: prod.unidad_venta || 'dia',
       modalidad: esVenta ? (prod.unidad_venta || 'unidad') : 'dia',
@@ -93,7 +93,7 @@ export default function CarritoObra() {
       subtotal: precio,
       pesoKg: Number(prod.peso_kg) || 25,
       modoEntrega: 'obra',
-      detallesTiempo: esVenta ? `1 ${prod.unidad_venta || 'unidad'}` : '1 d\u00EDa de renta'
+      detallesTiempo: esVenta ? `1 ${prod.unidad_venta || 'unidad'}` : '1 día de renta'
     });
   };
 
@@ -110,7 +110,7 @@ export default function CarritoObra() {
         empresa: primerGrupo?.empresa || 'Pedido Consolidado Wert',
         costoRenta: subtotalGeneral,
         detallesTiempo: items.map((i) => `${i.nombreEquipo}: ${i.detallesTiempo}`).join(' | '),
-        municipio: primerGrupo?.municipio || 'Tuxtla Guti\u00E9rrez, Chiapas',
+        municipio: primerGrupo?.municipio || 'Tuxtla Gutiérrez, Chiapas',
         carritoItems: items
       }
     });
@@ -121,24 +121,24 @@ export default function CarritoObra() {
       <div style={{ maxWidth: '1040px', margin: '0 auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '22px' }}>
           <div>
-            <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 'bold' }}>{"\uD83D\uDED2"} Carrito de Obra y Log\u00EDstica Compartida</h1>
+            <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 'bold' }}>{"🛒"} Carrito de Obra y Logística Compartida</h1>
             <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: colors.textSecondary }}>
               Combina equipo menor, maquinaria y materiales del mismo establecimiento para aprovechar un solo viaje de flete.
             </p>
           </div>
           <Link to="/" style={{ color: colors.accent, textDecoration: 'none', fontWeight: 'bold', fontSize: '14px' }}>
-            {"\u2190"} Seguir agregando al carrito
+            {"←"} Seguir agregando al carrito
           </Link>
         </div>
 
         {items.length === 0 ? (
           <div style={{ backgroundColor: colors.card, border: `1px dashed ${colors.inputBorder}`, borderRadius: '10px', padding: '50px 20px', textAlign: 'center' }}>
-            <p style={{ fontSize: '18px', margin: '0 0 8px 0' }}>Tu carrito de obra est\u00E1 vac\u00EDo</p>
+            <p style={{ fontSize: '18px', margin: '0 0 8px 0' }}>Tu carrito de obra está vacío</p>
             <p style={{ fontSize: '14px', color: colors.textSecondary, margin: '0 0 20px 0' }}>
-              Agrega rotomartillos, bailarinas, maquinaria o materiales de construcci\u00F3n para cotizar en una sola orden.
+              Agrega rotomartillos, bailarinas, maquinaria o materiales de construcción para cotizar en una sola orden.
             </p>
             <Link to="/" style={{ display: 'inline-block', backgroundColor: colors.accent, color: '#1A2332', padding: '12px 24px', borderRadius: '6px', fontWeight: 'bold', textDecoration: 'none' }}>
-              Explorar Cat\u00E1logo
+              Explorar Catálogo
             </Link>
           </div>
         ) : (
@@ -168,11 +168,11 @@ export default function CarritoObra() {
                       <div style={{ backgroundColor: cabeEnPickup ? colors.greenBg : colors.cardInner, border: `1px solid ${cabeEnPickup ? colors.greenBorder : colors.inputBorder}`, borderRadius: '6px', padding: '10px 12px', marginBottom: '14px', fontSize: '12px' }}>
                         {cabeEnPickup ? (
                           <span>
-                            {"\uD83D\uDE9A"} <strong>Flete Ligero (Pickup / Estaquitas):</strong> Todav\u00EDa tienes <strong>{pesoLibre.toLocaleString('es-MX')} kg libres</strong> de capacidad en este mismo viaje sin pagar otro flete.
+                            {"🚚"} <strong>Flete Ligero (Pickup / Estaquitas):</strong> Todavía tienes <strong>{pesoLibre.toLocaleString('es-MX')} kg libres</strong> de capacidad en este mismo viaje sin pagar otro flete.
                           </span>
                         ) : (
                           <span>
-                            {"\uD83D\uDE9B"} <strong>Unidad Pesada / Volteo:</strong> Por el peso total ({grupo.pesoTotalKg.toLocaleString('es-MX')} kg), este env\u00EDo se asignar\u00E1 a volteo o cama baja.
+                            {"🚛"} <strong>Unidad Pesada / Volteo:</strong> Por el peso total ({grupo.pesoTotalKg.toLocaleString('es-MX')} kg), este envío se asignará a volteo o cama baja.
                           </span>
                         )}
                       </div>
@@ -184,7 +184,7 @@ export default function CarritoObra() {
                           <div>
                             <p style={{ margin: '0 0 4px 0', fontWeight: 'bold', fontSize: '14px' }}>{item.nombreEquipo}</p>
                             <p style={{ margin: 0, fontSize: '12px', color: colors.textSecondary }}>
-                              {item.detallesTiempo} • {item.modoEntrega === 'retiro_tienda' ? '\uD83C\uDFEA Retiro con C\u00F3digo en Tienda/Banco' : '\uD83D\uDE9A Entrega en Obra'}
+                              {item.detallesTiempo} • {item.modoEntrega === 'retiro_tienda' ? '🏪 Retiro con Código en Tienda/Banco' : '🚚 Entrega en Obra'}
                             </p>
                           </div>
                           <div style={{ textAlign: 'right' }}>
@@ -206,10 +206,10 @@ export default function CarritoObra() {
               {sugerencias.length > 0 && (
                 <div style={{ backgroundColor: colors.cardInner, border: `1px solid ${colors.accent}`, borderRadius: '10px', padding: '18px' }}>
                   <h3 style={{ margin: '0 0 6px 0', color: colors.accent, fontSize: '15px' }}>
-                    {"\u26A1"} Aprovecha este mismo flete — Agrega m\u00E1s del mismo local
+                    {"⚡"} Aprovecha este mismo flete — Agrega más del mismo local
                   </h3>
                   <p style={{ margin: '0 0 12px 0', fontSize: '12px', color: colors.textSecondary }}>
-                    Estos equipos o materiales est\u00E1n en el mismo establecimiento y pueden viajar juntos:
+                    Estos equipos o materiales están en el mismo establecimiento y pueden viajar juntos:
                   </p>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
                     {sugerencias.map((sug) => (
@@ -217,7 +217,7 @@ export default function CarritoObra() {
                         <div>
                           <p style={{ margin: '0 0 4px 0', fontSize: '13px', fontWeight: 'bold' }}>{sug.nombre}</p>
                           <span style={{ fontSize: '12px', color: colors.accent, fontWeight: 'bold' }}>
-                            ${Number(sug.precio_dia || 0).toLocaleString('es-MX')} MXN / {sug.unidad_venta || 'd\u00EDa'}
+                            ${Number(sug.precio_dia || 0).toLocaleString('es-MX')} MXN / {sug.unidad_venta || 'día'}
                           </span>
                         </div>
                         <button type="button" onClick={() => agregarSugerenciaRapida(sug)} style={{ minHeight: '34px', backgroundColor: colors.accent, color: '#1A2332', border: 'none', borderRadius: '4px', fontWeight: 'bold', fontSize: '12px', cursor: 'pointer' }}>
@@ -242,10 +242,10 @@ export default function CarritoObra() {
                 <strong style={{ color: colors.accent, fontSize: '18px' }}>${subtotalGeneral.toLocaleString('es-MX')} MXN</strong>
               </div>
               <p style={{ fontSize: '12px', color: colors.textSecondary, lineHeight: '1.4', margin: '0 0 16px 0' }}>
-                En el siguiente paso confirmar\u00E1s si recoges en tienda/banco con c\u00F3digo o si env\u00EDas flete ligero/volteo a tu obra con tiempo estimado de llegada.
+                En el siguiente paso confirmarás si recoges en tienda/banco con código o si envías flete ligero/volteo a tu obra con tiempo estimado de llegada.
               </p>
               <button type="button" onClick={continuarACheckoutConsolidado} style={{ width: '100%', minHeight: '48px', backgroundColor: colors.accent, color: '#1A2332', border: 'none', borderRadius: '6px', fontWeight: 'bold', fontSize: '15px', cursor: 'pointer', marginBottom: '10px' }}>
-                {"\uD83D\uDD12"} Continuar a Log\u00EDstica y Pago SPEI {"\u2192"}
+                {"🔒"} Continuar a Logística y Pago SPEI {"→"}
               </button>
               <button type="button" onClick={vaciarCarrito} style={{ width: '100%', minHeight: '38px', backgroundColor: 'transparent', color: colors.textSecondary, border: `1px solid ${colors.inputBorder}`, borderRadius: '6px', fontSize: '13px', cursor: 'pointer' }}>
                 Vaciar Carrito

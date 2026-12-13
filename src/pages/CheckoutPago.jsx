@@ -26,7 +26,7 @@ export default function CheckoutPago() {
   const proveedorId = datosPrevios.proveedorId || null;
   const ordenPadreId = datosPrevios.ordenPadreId || null;
   const esExtension = Boolean(datosPrevios.esExtension);
-  const municipioObra = datosPrevios.municipio || 'Tuxtla Guti\u00E9rrez, Chiapas';
+  const municipioObra = datosPrevios.municipio || 'Tuxtla Gutiérrez, Chiapas';
   const tipoFlete = datosPrevios.tipoFlete || 'ligero_pickup';
   const costoRenta = Number(datosPrevios.costoRenta) || 0;
   const costoFlete = Number(datosPrevios.costoFlete) || 0;
@@ -127,11 +127,11 @@ export default function CheckoutPago() {
 
   const handleConfirmarOrden = async () => {
     if (!user) {
-      setErrorMsg('Debes iniciar sesi\u00F3n para confirmar la orden.');
+      setErrorMsg('Debes iniciar sesión para confirmar la orden.');
       return;
     }
     if (!proveedorId) {
-      setErrorMsg('No se detect\u00F3 el establecimiento proveedor. Vuelve al cat\u00E1logo.');
+      setErrorMsg('No se detectó el establecimiento proveedor. Vuelve al catálogo.');
       return;
     }
     if (proveedorId === user.id) {
@@ -187,16 +187,16 @@ export default function CheckoutPago() {
       await supabase.from('notificaciones').insert([
         {
           usuario_id: user.id,
-          titulo: esEfectivo ? `C\u00F3digo de Retiro/Entrega: ${pinEntrega}` : `Folio SPEI Generado: ${folioRastreo}`,
+          titulo: esEfectivo ? `Código de Retiro/Entrega: ${pinEntrega}` : `Folio SPEI Generado: ${folioRastreo}`,
           mensaje: esEfectivo
-            ? `Tu orden (${nombreEquipo}) por $${calculoFinanciero.totalGarantia.toLocaleString('es-MX')} MXN est\u00E1 confirmada en efectivo. Muestra el PIN ${pinEntrega} al recibir o recoger.`
+            ? `Tu orden (${nombreEquipo}) por $${calculoFinanciero.totalGarantia.toLocaleString('es-MX')} MXN está confirmada en efectivo. Muestra el PIN ${pinEntrega} al recibir o recoger.`
             : `Realiza la transferencia SPEI por $${calculoFinanciero.totalGarantia.toLocaleString('es-MX')} MXN con referencia ${folioRastreo}. Tu PIN de entrega es ${pinEntrega}.`,
           leido: false
         },
         {
           usuario_id: proveedorId,
-          titulo: `\uD83D\uDD14 Nueva Orden Recibida (${folioRastreo})`,
-          mensaje: `Solicitud de ${nombreEquipo} (${esEfectivo ? 'Pago en efectivo contra entrega' : 'Pago SPEI en proceso'}). C\u00F3digo de validaci\u00F3n de cliente: ${pinEntrega}.`,
+          titulo: `🔔 Nueva Orden Recibida (${folioRastreo})`,
+          mensaje: `Solicitud de ${nombreEquipo} (${esEfectivo ? 'Pago en efectivo contra entrega' : 'Pago SPEI en proceso'}). Código de validación de cliente: ${pinEntrega}.`,
           leido: false
         }
       ]);
@@ -214,28 +214,28 @@ export default function CheckoutPago() {
       <div style={{ maxWidth: '640px', margin: '0 auto' }}>
         <p style={{ fontSize: '14px', color: colors.textSecondary, marginBottom: '20px' }}>
           <Link to="/checkout/flete" style={{ color: colors.accent, textDecoration: 'none', fontWeight: 'bold' }}>
-            {"\u2190"} Cambiar Log\u00EDstica / Flete
+            {"←"} Cambiar Logística / Flete
           </Link>
         </p>
 
         <div style={{ backgroundColor: colors.card, border: `1px solid ${colors.border}`, borderRadius: '10px', padding: '24px' }}>
           <h1 style={{ margin: '0 0 6px 0', fontSize: '22px', fontWeight: 'bold' }}>
-            {"\uD83D\uDCB3"} Paso 2: M\u00E9todo de Pago y C\u00F3digo de Validaci\u00F3n
+            {"💳"} Paso 2: Método de Pago y Código de Validación
           </h1>
           <p style={{ margin: '0 0 18px 0', fontSize: '13px', color: colors.textSecondary }}>
-            Al confirmar se generar\u00E1 tu <strong>PIN de 6 d\u00EDgitos ({pinEntrega})</strong> para validar la carga o entrega con evidencia fotogr\u00E1fica.
+            Al confirmar se generará tu <strong>PIN de 6 dígitos ({pinEntrega})</strong> para validar la carga o entrega con evidencia fotográfica.
           </p>
 
           {errorMsg && (
             <div style={{ backgroundColor: colors.errorBg, border: `1px solid ${colors.errorBorder}`, color: colors.textMain, padding: '12px', borderRadius: '6px', fontSize: '13px', marginBottom: '16px' }}>
-              {"\u26A0\uFE0F"} {errorMsg}
+              {"⚠️"} {errorMsg}
             </div>
           )}
 
           {/* SELECTOR DE 3 MÉTODOS DE PAGO */}
           <div style={{ marginBottom: '20px' }}>
             <label style={{ display: 'block', fontSize: '12px', color: colors.textSecondary, marginBottom: '8px', textTransform: 'uppercase', fontWeight: 'bold' }}>
-              Selecciona M\u00E9todo de Pago:
+              Selecciona Método de Pago:
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '10px' }}>
               {/* 1. SPEI */}
@@ -250,7 +250,7 @@ export default function CheckoutPago() {
                   textAlign: 'center'
                 }}
               >
-                <div style={{ fontWeight: 'bold', fontSize: '14px', color: colors.textMain }}>{"\uD83C\uDFE6"} Transferencia SPEI</div>
+                <div style={{ fontWeight: 'bold', fontSize: '14px', color: colors.textMain }}>{"🏦"} Transferencia SPEI</div>
                 <div style={{ fontSize: '11px', color: '#34D399', marginTop: '3px' }}>Custodia 100% garantizada</div>
               </div>
 
@@ -269,9 +269,9 @@ export default function CheckoutPago() {
                   textAlign: 'center'
                 }}
               >
-                <div style={{ fontWeight: 'bold', fontSize: '14px', color: colors.textMain }}>{"\uD83D\uDCB5"} Efectivo en Sitio</div>
+                <div style={{ fontWeight: 'bold', fontSize: '14px', color: colors.textMain }}>{"💵"} Efectivo en Sitio</div>
                 <div style={{ fontSize: '11px', color: elegibleEfectivo ? '#7EE787' : colors.textSecondary, marginTop: '3px' }}>
-                  {elegibleEfectivo ? 'Disponible (Orden \u2264 $3,000)' : 'Solo en pedidos \u2264 $3,000'}
+                  {elegibleEfectivo ? 'Disponible (Orden ≤ $3,000)' : 'Solo en pedidos ≤ $3,000'}
                 </div>
               </div>
 
@@ -287,9 +287,9 @@ export default function CheckoutPago() {
                   textAlign: 'center'
                 }}
               >
-                <div style={{ fontWeight: 'bold', fontSize: '14px', color: colors.textSecondary }}>{"\uD83D\uDCB3"} Tarjeta Cr\u00E9dito</div>
+                <div style={{ fontWeight: 'bold', fontSize: '14px', color: colors.textSecondary }}>{"💳"} Tarjeta Crédito</div>
                 <div style={{ fontSize: '10px', color: colors.goldText, marginTop: '3px', fontWeight: 'bold' }}>
-                  {"\u23F3"} PR\u00D3XIMAMENTE
+                  {"⏳"} PRÓXIMAMENTE
                 </div>
               </div>
             </div>
@@ -310,7 +310,7 @@ export default function CheckoutPago() {
               <span>${costoRenta.toLocaleString('es-MX')} MXN</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '14px' }}>
-              <span style={{ color: colors.textSecondary }}>Flete / Log\u00EDstica:</span>
+              <span style={{ color: colors.textSecondary }}>Flete / Logística:</span>
               <span>${costoFlete.toLocaleString('es-MX')} MXN</span>
             </div>
             {requiereFactura && (
@@ -338,10 +338,10 @@ export default function CheckoutPago() {
             {requiereFactura && (
               <div style={{ marginTop: '12px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div style={{ gridColumn: 'span 2' }}>
-                  <input type="text" placeholder="Raz\u00F3n Social" value={razonSocialFiscal} onChange={(e) => setRazonSocialFiscal(e.target.value)} style={{ width: '100%', padding: '8px', backgroundColor: colors.bg, border: `1px solid ${colors.border}`, borderRadius: '4px', color: '#FFF', boxSizing: 'border-box', fontSize: '13px' }} />
+                  <input type="text" placeholder="Razón Social" value={razonSocialFiscal} onChange={(e) => setRazonSocialFiscal(e.target.value)} style={{ width: '100%', padding: '8px', backgroundColor: colors.bg, border: `1px solid ${colors.border}`, borderRadius: '4px', color: '#FFF', boxSizing: 'border-box', fontSize: '13px' }} />
                 </div>
                 <input type="text" maxLength={13} placeholder="RFC" value={rfcFiscal} onChange={(e) => setRfcFiscal(e.target.value.toUpperCase())} style={{ width: '100%', padding: '8px', backgroundColor: colors.bg, border: `1px solid ${colors.border}`, borderRadius: '4px', color: '#FFF', boxSizing: 'border-box', fontSize: '13px' }} />
-                <input type="text" maxLength={5} placeholder="C\u00F3digo Postal" value={codigoPostalFiscal} onChange={(e) => setCodigoPostalFiscal(e.target.value)} style={{ width: '100%', padding: '8px', backgroundColor: colors.bg, border: `1px solid ${colors.border}`, borderRadius: '4px', color: '#FFF', boxSizing: 'border-box', fontSize: '13px' }} />
+                <input type="text" maxLength={5} placeholder="Código Postal" value={codigoPostalFiscal} onChange={(e) => setCodigoPostalFiscal(e.target.value)} style={{ width: '100%', padding: '8px', backgroundColor: colors.bg, border: `1px solid ${colors.border}`, borderRadius: '4px', color: '#FFF', boxSizing: 'border-box', fontSize: '13px' }} />
                 <select value={regimenFiscal} onChange={(e) => setRegimenFiscal(e.target.value)} style={{ width: '100%', padding: '8px', backgroundColor: colors.bg, border: `1px solid ${colors.border}`, borderRadius: '4px', color: '#FFF', fontSize: '12px' }}>
                   <option value="601">601 - Personas Morales</option>
                   <option value="612">612 - Actividad Empresarial</option>
@@ -359,14 +359,14 @@ export default function CheckoutPago() {
           {metodoPago === 'spei' ? (
             <div style={{ padding: '16px', backgroundColor: colors.cardInner, borderRadius: '8px', border: `1px solid ${colors.accent}`, marginBottom: '18px' }}>
               <p style={{ margin: '0 0 10px 0', fontSize: '13px', color: colors.goldText, fontWeight: 'bold', textAlign: 'center' }}>
-                {"\uD83C\uDFE6"} Transferencia SPEI en Custodia
+                {"🏦"} Transferencia SPEI en Custodia
               </p>
               <div style={{ marginBottom: '10px' }}>
                 <span style={{ fontSize: '11px', color: colors.textSecondary, display: 'block', marginBottom: '4px' }}>CLABE Interbancaria ({bancoConcentrador}):</span>
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <input readOnly value={clabeBancaria} style={{ flex: 1, minHeight: '40px', backgroundColor: colors.bg, border: `1px solid ${colors.border}`, borderRadius: '6px', color: colors.textMain, fontWeight: 'bold', textAlign: 'center', fontFamily: 'monospace' }} />
                   <button type="button" onClick={() => copiarPortapapeles(clabeBancaria, setCopiadoClabe)} style={{ minHeight: '40px', padding: '0 12px', backgroundColor: colors.card, border: `1px solid ${colors.border}`, color: colors.textMain, borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>
-                    {copiadoClabe ? '\u2713 Copiado' : 'Copiar'}
+                    {copiadoClabe ? '✓ Copiado' : 'Copiar'}
                   </button>
                 </div>
               </div>
@@ -375,7 +375,7 @@ export default function CheckoutPago() {
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <input readOnly value={folioRastreo} style={{ flex: 1, minHeight: '40px', backgroundColor: colors.bg, border: `1px solid ${colors.accent}`, borderRadius: '6px', color: colors.accent, fontWeight: 'bold', textAlign: 'center', fontFamily: 'monospace' }} />
                   <button type="button" onClick={() => copiarPortapapeles(folioRastreo, setCopiadoReferencia)} style={{ minHeight: '40px', padding: '0 12px', backgroundColor: colors.card, border: `1px solid ${colors.border}`, color: colors.textMain, borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>
-                    {copiadoReferencia ? '\u2713 Copiado' : 'Copiar'}
+                    {copiadoReferencia ? '✓ Copiado' : 'Copiar'}
                   </button>
                 </div>
               </div>
@@ -386,20 +386,20 @@ export default function CheckoutPago() {
           ) : (
             <div style={{ padding: '16px', backgroundColor: colors.successBg, borderRadius: '8px', border: `1px solid ${colors.successBorder}`, marginBottom: '18px' }}>
               <p style={{ margin: '0 0 6px 0', fontSize: '14px', color: '#7EE787', fontWeight: 'bold' }}>
-                {"\uD83D\uDCB5"} Pago en Efectivo Contra Entrega / Retiro Autorizado
+                {"💵"} Pago en Efectivo Contra Entrega / Retiro Autorizado
               </p>
               <p style={{ margin: 0, fontSize: '12px', color: colors.textMain, lineHeight: '1.45' }}>
-                Liquidar\u00E1s <strong>${calculoFinanciero.totalGarantia.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</strong> en efectivo al momento de recibir en obra o recoger en tienda/banco. Deber\u00E1s dictar tu <strong>PIN de 6 d\u00EDgitos ({pinEntrega})</strong> para que el encargado capture la foto de evidencia y cierre la orden.
+                Liquidarás <strong>${calculoFinanciero.totalGarantia.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</strong> en efectivo al momento de recibir en obra o recoger en tienda/banco. Deberás dictar tu <strong>PIN de 6 dígitos ({pinEntrega})</strong> para que el encargado capture la foto de evidencia y cierre la orden.
               </p>
             </div>
           )}
 
           <button type="button" onClick={handleConfirmarOrden} disabled={procesando} style={{ width: '100%', minHeight: '48px', backgroundColor: colors.accent, color: '#1A2332', border: 'none', borderRadius: '6px', fontWeight: 'bold', fontSize: '15px', cursor: procesando ? 'not-allowed' : 'pointer' }}>
             {procesando
-              ? '\u23F3 Generando Orden y C\u00F3digo...'
+              ? '⏳ Generando Orden y Código...'
               : metodoPago === 'efectivo'
-              ? `\u2705 Confirmar en Efectivo y Obtener PIN (${pinEntrega})`
-              : `\u2705 Confirmar con Folio SPEI (${folioRastreo})`}
+              ? `✅ Confirmar en Efectivo y Obtener PIN (${pinEntrega})`
+              : `✅ Confirmar con Folio SPEI (${folioRastreo})`}
           </button>
         </div>
       </div>

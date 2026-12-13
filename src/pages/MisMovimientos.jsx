@@ -86,22 +86,22 @@ export default function MisMovimientos() {
   const traducirEstado = (estado) => {
     const est = (estado || '').toLowerCase();
     if (est.includes('efectivo')) {
-      return { label: '\uD83D\uDCB5 Confirmada (Efectivo en Sitio)', color: '#7EE787' };
+      return { label: '💵 Confirmada (Efectivo en Sitio)', color: '#7EE787' };
     }
     switch (est) {
       case 'pendiente':
       case 'pendiente_spei':
       case 'pendiente_confirmacion':
-        return { label: '\u23F3 Esperando Validaci\u00F3n SPEI', color: colors.statusPending };
+        return { label: '⏳ Esperando Validación SPEI', color: colors.statusPending };
       case 'en_custodia_wert':
-        return { label: '\uD83D\uDD12 Fondos en Custodia Wert', color: '#34D399' };
+        return { label: '🔒 Fondos en Custodia Wert', color: '#34D399' };
       case 'en_camino':
-        return { label: '\uD83D\uDE9A En Traslado a Obra', color: colors.accent };
+        return { label: '🚚 En Traslado a Obra', color: colors.accent };
       case 'en_obra':
-        return { label: '\uD83D\uDFE2 Equipo en Operaci\u00F3n', color: colors.statusActive };
+        return { label: '🟢 Equipo en Operación', color: colors.statusActive };
       case 'completada':
       case 'finalizado':
-        return { label: '\u2705 Validada y Entregada con Foto', color: colors.statusDone };
+        return { label: '✅ Validada y Entregada con Foto', color: colors.statusDone };
       default:
         return { label: estado || 'Procesando', color: colors.textSecondary };
     }
@@ -110,7 +110,7 @@ export default function MisMovimientos() {
   const seleccionarFotoEvidencia = (ordenId, file) => {
     if (!file) return;
     if (file.size > 6 * 1024 * 1024) {
-      setFeedback({ tipo: 'error', texto: 'La fotograf\u00EDa supera el l\u00EDmite de 6 MB.' });
+      setFeedback({ tipo: 'error', texto: 'La fotografía supera el límite de 6 MB.' });
       return;
     }
     setFotosEvidencia((prev) => ({ ...prev, [ordenId]: file }));
@@ -124,17 +124,17 @@ export default function MisMovimientos() {
     const archivoFoto = fotosEvidencia[orden.id];
 
     if (!pinIngresado) {
-      setFeedback({ tipo: 'error', texto: 'Ingresa el c\u00F3digo de 6 d\u00EDgitos que muestra el cliente o chofer.' });
+      setFeedback({ tipo: 'error', texto: 'Ingresa el código de 6 dígitos que muestra el cliente o chofer.' });
       return;
     }
 
     if (pinReal && pinIngresado !== pinReal) {
-      setFeedback({ tipo: 'error', texto: 'C\u00F3digo incorrecto. Verifica los 6 d\u00EDgitos con el cliente antes de entregar.' });
+      setFeedback({ tipo: 'error', texto: 'Código incorrecto. Verifica los 6 dígitos con el cliente antes de entregar.' });
       return;
     }
 
     if (!archivoFoto) {
-      setFeedback({ tipo: 'error', texto: 'Toma o adjunta la fotograf\u00EDa de evidencia de carga/entrega para liberar el pago.' });
+      setFeedback({ tipo: 'error', texto: 'Toma o adjunta la fotografía de evidencia de carga/entrega para liberar el pago.' });
       return;
     }
 
@@ -176,13 +176,13 @@ export default function MisMovimientos() {
       if (orden.cliente_id) {
         await supabase.from('notificaciones').insert({
           usuario_id: orden.cliente_id,
-          titulo: `\u2705 Entrega / Retiro Validado (Orden #${orden.id})`,
-          mensaje: `Tu c\u00F3digo fue verificado con reporte fotogr\u00E1fico para: ${orden.equipo_nombre}.`,
+          titulo: `✅ Entrega / Retiro Validado (Orden #${orden.id})`,
+          mensaje: `Tu código fue verificado con reporte fotográfico para: ${orden.equipo_nombre}.`,
           leido: false
         });
       }
 
-      setFeedback({ tipo: 'exito', texto: '\u2705 C\u00F3digo validado y reporte fotogr\u00E1fico guardado. Pago liberado y tiempo registrado.' });
+      setFeedback({ tipo: 'exito', texto: '✅ Código validado y reporte fotográfico guardado. Pago liberado y tiempo registrado.' });
       sincronizarOrdenes();
     } catch (err) {
       setFeedback({ tipo: 'error', texto: err.message || 'Error al validar la entrega.' });
@@ -198,7 +198,7 @@ export default function MisMovimientos() {
   if (loading) {
     return (
       <div style={{ minHeight: '100vh', backgroundColor: colors.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: colors.textMain, fontFamily: 'Arial, sans-serif' }}>
-        <p style={{ fontSize: '18px' }}>{"\u23F3"} Cargando centro de operaciones y c\u00F3digos...</p>
+        <p style={{ fontSize: '18px' }}>{"⏳"} Cargando centro de operaciones y códigos...</p>
       </div>
     );
   }
@@ -208,10 +208,10 @@ export default function MisMovimientos() {
       <div style={{ maxWidth: '880px', margin: '0 auto' }}>
         <div style={{ textAlign: 'center', marginBottom: '22px' }}>
           <h1 style={{ fontSize: '24px', margin: '0 0 6px 0', fontWeight: 'bold', color: colors.textMain }}>
-            {"\uD83D\uDCCA"} Centro de Operaciones, C\u00F3digos y Custodia
+            {"📊"} Centro de Operaciones, Códigos y Custodia
           </h1>
           <p style={{ fontSize: '14px', color: colors.textSecondary, margin: 0 }}>
-            Control de rentas, retiros en banco/tienda con c\u00F3digo, reportes fotogr\u00E1ficos y fletes
+            Control de rentas, retiros en banco/tienda con código, reportes fotográficos y fletes
           </p>
         </div>
 
@@ -252,7 +252,7 @@ export default function MisMovimientos() {
                 <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginTop: '4px' }}>
                   <span style={{ fontFamily: 'monospace', fontWeight: 'bold', fontSize: '15px' }}>{clabeBancaria}</span>
                   <button type="button" onClick={() => copiarPortapapeles(clabeBancaria, 'banner-clabe')} style={{ padding: '4px 10px', fontSize: '11px', backgroundColor: colors.card, border: `1px solid ${colors.inputBorder}`, color: colors.textMain, borderRadius: '4px', cursor: 'pointer' }}>
-                    {copiadoId === 'banner-clabe' ? '\u2713 Copiado' : 'Copiar'}
+                    {copiadoId === 'banner-clabe' ? '✓ Copiado' : 'Copiar'}
                   </button>
                 </div>
                 <span style={{ fontSize: '11px', color: colors.textSecondary }}>{bancoConcentrador} • {titularConcentrador}</span>
@@ -265,7 +265,7 @@ export default function MisMovimientos() {
                     {(ordenPendienteReciente.codigo_entrega_final || '').split('|')[0]?.trim()}
                   </span>
                   <button type="button" onClick={() => copiarPortapapeles((ordenPendienteReciente.codigo_entrega_final || '').split('|')[0]?.trim(), 'banner-folio')} style={{ padding: '4px 10px', fontSize: '11px', backgroundColor: colors.card, border: `1px solid ${colors.inputBorder}`, color: colors.textMain, borderRadius: '4px', cursor: 'pointer' }}>
-                    {copiadoId === 'banner-folio' ? '\u2713 Copiado' : 'Copiar'}
+                    {copiadoId === 'banner-folio' ? '✓ Copiado' : 'Copiar'}
                   </button>
                 </div>
               </div>
@@ -276,9 +276,9 @@ export default function MisMovimientos() {
         {/* PESTAÑAS DE ROL */}
         <div style={{ display: 'flex', backgroundColor: colors.card, padding: '6px', borderRadius: '8px', marginBottom: '22px', border: `1px solid ${colors.inputBorder}`, gap: '6px' }}>
           {[
-            { id: 'cliente', label: '\uD83D\uDC64 Mis Compras / Rentas' },
-            { id: 'arrendador', label: '\uD83C\uDFEA Validar C\u00F3digos (Banco / Local)' },
-            { id: 'fletero', label: '\uD83D\uDE9A Log\u00EDstica / Fletes' }
+            { id: 'cliente', label: '👤 Mis Compras / Rentas' },
+            { id: 'arrendador', label: '🏪 Validar Códigos (Banco / Local)' },
+            { id: 'fletero', label: '🚚 Logística / Fletes' }
           ].map((t) => (
             <button
               key={t.id}
@@ -302,9 +302,9 @@ export default function MisMovimientos() {
 
         {ordenes.length === 0 ? (
           <div style={{ backgroundColor: colors.card, padding: '40px 20px', borderRadius: '10px', textAlign: 'center', border: `1px dashed ${colors.inputBorder}` }}>
-            <p style={{ fontSize: '16px', margin: '0 0 12px 0' }}>No hay movimientos registrados en esta secci\u00F3n.</p>
+            <p style={{ fontSize: '16px', margin: '0 0 12px 0' }}>No hay movimientos registrados en esta sección.</p>
             <Link to="/" style={{ display: 'inline-block', backgroundColor: colors.accent, color: '#1A2332', padding: '10px 20px', borderRadius: '6px', textDecoration: 'none', fontWeight: 'bold', fontSize: '14px' }}>
-              Ir al Cat\u00E1logo
+              Ir al Catálogo
             </Link>
           </div>
         ) : (
@@ -338,17 +338,17 @@ export default function MisMovimientos() {
 
                   <div style={{ fontSize: '14px', color: colors.textSecondary, marginBottom: '12px', lineHeight: '1.6' }}>
                     <p style={{ margin: '2px 0' }}>
-                      {"\uD83D\uDCCD"} <strong>Modalidad:</strong> {ord.tipo_flete === 'retiro_codigo' ? 'Retiro en Banco / Tienda con C\u00F3digo' : `${ord.municipio_entrega || 'Obra'} (${ord.tipo_flete === 'ligero_pickup' ? 'Flete Ligero Pickup' : 'Volteo / Plataforma'})`}
+                      {"📍"} <strong>Modalidad:</strong> {ord.tipo_flete === 'retiro_codigo' ? 'Retiro en Banco / Tienda con Código' : `${ord.municipio_entrega || 'Obra'} (${ord.tipo_flete === 'ligero_pickup' ? 'Flete Ligero Pickup' : 'Volteo / Plataforma'})`}
                     </p>
                     {vistaRol === 'arrendador' && (
-                      <p style={{ margin: '2px 0' }}>{"\uD83D\uDC64"} <strong>Solicitante:</strong> {ord.cliente_nombre}</p>
+                      <p style={{ margin: '2px 0' }}>{"👤"} <strong>Solicitante:</strong> {ord.cliente_nombre}</p>
                     )}
 
                     {/* Código de 6 dígitos visible para el Cliente / Dueño de Camión */}
                     {vistaRol === 'cliente' && pin && (
                       <div style={{ marginTop: '8px', backgroundColor: colors.cardInner, border: `1px solid ${colors.accent}`, borderRadius: '6px', padding: '10px 14px', display: 'inline-block' }}>
                         <span style={{ fontSize: '12px', color: colors.textSecondary, display: 'block' }}>
-                          {"\uD83D\uDD11"} Muestra este c\u00F3digo al despachador del banco/tienda o fletero:
+                          {"🔑"} Muestra este código al despachador del banco/tienda o fletero:
                         </span>
                         <strong style={{ fontFamily: 'monospace', fontSize: '22px', color: colors.goldText, letterSpacing: '3px' }}>
                           {pin}
@@ -372,24 +372,24 @@ export default function MisMovimientos() {
                   {puedeValidarProveedor && (
                     <div style={{ marginTop: '14px', padding: '16px', backgroundColor: colors.cardInner, borderRadius: '8px', border: `1px dashed ${colors.accent}` }}>
                       <span style={{ fontSize: '13px', color: colors.goldText, fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>
-                        {"\uD83D\uDCF8"} Validar Retiro / Entrega con C\u00F3digo y Evidencia Fotogr\u00E1fica
+                        {"📸"} Validar Retiro / Entrega con Código y Evidencia Fotográfica
                       </span>
                       <p style={{ fontSize: '12px', color: colors.textSecondary, margin: '0 0 12px 0' }}>
-                        Pide el c\u00F3digo de 6 d\u00EDgitos al chofer o cliente y toma una foto de la carga/equipo para liberar el pago en autom\u00E1tico:
+                        Pide el código de 6 dígitos al chofer o cliente y toma una foto de la carga/equipo para liberar el pago en automático:
                       </p>
 
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
                         <input
                           type="text"
                           maxLength={6}
-                          placeholder="C\u00F3digo 6 d\u00EDgitos"
+                          placeholder="Código 6 dígitos"
                           value={pinInput[ord.id] || ''}
                           onChange={(e) => setPinInput({ ...pinInput, [ord.id]: e.target.value })}
                           style={{ width: '150px', minHeight: '42px', padding: '8px', backgroundColor: colors.bg, border: `1px solid ${colors.inputBorder}`, borderRadius: '6px', color: colors.textMain, textAlign: 'center', fontFamily: 'monospace', fontWeight: 'bold', fontSize: '16px' }}
                         />
 
                         <label style={{ minHeight: '42px', padding: '0 14px', backgroundColor: colors.card, border: `1px solid ${colors.inputBorder}`, borderRadius: '6px', color: colors.textMain, fontSize: '13px', fontWeight: 'bold', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                          {"\uD83D\uDCF7"} {fotosEvidencia[ord.id] ? 'Foto lista \u2713' : 'Tomar / Subir Foto'}
+                          {"📷"} {fotosEvidencia[ord.id] ? 'Foto lista ✓' : 'Tomar / Subir Foto'}
                           <input
                             type="file"
                             accept="image/*"
@@ -405,7 +405,7 @@ export default function MisMovimientos() {
                           onClick={() => handleValidarConFoto(ord)}
                           style={{ minHeight: '42px', backgroundColor: '#10B981', color: '#0A1914', border: 'none', padding: '0 18px', borderRadius: '6px', fontWeight: 'bold', fontSize: '13px', cursor: 'pointer' }}
                         >
-                          {verificandoId === ord.id ? '\u23F3 Validando...' : '\u2705 Validar C\u00F3digo y Liberar Pago'}
+                          {verificandoId === ord.id ? '⏳ Validando...' : '✅ Validar Código y Liberar Pago'}
                         </button>
                       </div>
                     </div>
@@ -413,10 +413,10 @@ export default function MisMovimientos() {
 
                   {ord.pin_verificado && (
                     <div style={{ marginTop: '12px', padding: '10px 12px', backgroundColor: colors.successBg, border: `1px solid ${colors.successBorder}`, borderRadius: '6px', fontSize: '12px', color: '#6EE7B7', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                      <span>{"\u2705"} C\u00F3digo verificado y reporte fotogr\u00E1fico registrado.</span>
+                      <span>{"✅"} Código verificado y reporte fotográfico registrado.</span>
                       {ord.evidencia_entrega_url && (
                         <a href={ord.evidencia_entrega_url} target="_blank" rel="noopener noreferrer" style={{ color: colors.goldText, fontWeight: 'bold' }}>
-                          Ver Foto de Evidencia {"\u2192"}
+                          Ver Foto de Evidencia {"→"}
                         </a>
                       )}
                     </div>

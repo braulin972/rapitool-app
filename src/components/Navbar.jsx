@@ -173,7 +173,7 @@ export default function Navbar() {
             style={{ position: 'relative', cursor: 'pointer', fontSize: '19px', userSelect: 'none', display: 'flex', alignItems: 'center', gap: '4px' }}
             title="Carrito de Obra (Aprovecha tu flete)"
           >
-            <span>{"\uD83D\uDED2"}</span>
+            <span>{"🛒"}</span>
             {totalItems > 0 && (
               <span style={{ position: 'absolute', top: '-6px', right: '-10px', backgroundColor: '#E58A3C', color: '#1A2332', borderRadius: '50%', padding: '2px 6px', fontSize: '11px', fontWeight: 'bold', lineHeight: '1' }}>
                 {totalItems}
@@ -187,7 +187,7 @@ export default function Navbar() {
             style={{ position: 'relative', cursor: 'pointer', fontSize: '18px', userSelect: 'none' }}
             title="Notificaciones"
           >
-            {"\uD83D\uDD14"}
+            {"🔔"}
             {conteoNoLeidas > 0 && (
               <span style={{ position: 'absolute', top: '-6px', right: '-8px', backgroundColor: '#FF3B30', color: '#FFF', borderRadius: '50%', padding: '2px 6px', fontSize: '10px', fontWeight: 'bold', lineHeight: '1' }}>
                 {conteoNoLeidas}
@@ -200,21 +200,21 @@ export default function Navbar() {
             onClick={handleProfileClick}
             style={{ backgroundColor: '#0056b3', color: '#FFF', borderRadius: '50%', width: '32px', height: '32px', fontSize: '14px', fontWeight: 'bold', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', userSelect: 'none' }}
           >
-            {user?.email ? user.email[0].toUpperCase() : '\uD83D\uDC64'}
+            {user?.email ? user.email[0].toUpperCase() : '👤'}
           </div>
 
           {menuAbierto && user && (
             <div style={{ position: 'absolute', top: '45px', right: '0', backgroundColor: '#FFFFFF', borderRadius: '6px', boxShadow: '0 6px 18px rgba(0,0,0,0.28)', padding: '12px', width: '250px', display: 'flex', flexDirection: 'column', gap: '4px', zIndex: 101, border: '1px solid #ddd' }}>
               <div style={{ color: '#333', fontSize: '11px', borderBottom: '1px solid #eee', paddingBottom: '6px', marginBottom: '6px', wordBreak: 'break-all' }}>
-                {"\uD83D\uDC64"} {user.email}
+                {"👤"} {user.email}
               </div>
 
               <button onClick={() => { setMenuAbierto(false); navigate('/mi-perfil'); }} style={{ background: 'none', border: 'none', textAlign: 'left', padding: '6px 8px', fontSize: '13px', color: '#333', cursor: 'pointer', borderRadius: '4px' }}>
-                {"\u2699\uFE0F"} Mi Perfil
+                {"⚙️"} Mi Perfil
               </button>
 
               <button onClick={() => { setMenuAbierto(false); navigate('/mis-movimientos'); }} style={{ background: 'none', border: 'none', textAlign: 'left', padding: '6px 8px', fontSize: '13px', color: '#333', cursor: 'pointer', borderRadius: '4px' }}>
-                {"\uD83D\uDCE6"} Mis Movimientos y Códigos
+                {"📦"} Mis Movimientos y Códigos
               </button>
 
               <div>
@@ -222,8 +222,8 @@ export default function Navbar() {
                   onClick={() => setSubInventarioAbierto((prev) => !prev)}
                   style={{ width: '100%', background: 'none', border: 'none', textAlign: 'left', padding: '6px 8px', fontSize: '13px', color: '#333', cursor: 'pointer', borderRadius: '4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
                 >
-                  <span>{"\uD83D\uDDC2\uFE0F"} Mi Inventario</span>
-                  <span>{subInventarioAbierto ? '\u25B2' : '\u25BC'}</span>
+                  <span>{"🗂️"} Mi Inventario</span>
+                  <span>{subInventarioAbierto ? '▲' : '▼'}</span>
                 </button>
 
                 {subInventarioAbierto && (
@@ -238,19 +238,19 @@ export default function Navbar() {
               <div style={{ borderTop: '1px solid #eee', margin: '6px 0' }}></div>
 
               <button onClick={() => handleAgregarClick('/agregar/renta')} style={{ background: 'none', border: 'none', textAlign: 'left', padding: '6px 8px', fontSize: '13px', color: '#0056b3', cursor: 'pointer', fontWeight: 'bold' }}>
-                {"\u2795"} Publicar Equipo (Pesado / Menor)
+                {"➕"} Publicar Equipo (Pesado / Menor)
               </button>
 
               <button onClick={() => handleAgregarClick('/agregar/banco')} style={{ background: 'none', border: 'none', textAlign: 'left', padding: '6px 8px', fontSize: '13px', color: '#0056b3', cursor: 'pointer', fontWeight: 'bold' }}>
-                {"\uD83E\uDDF1"} Publicar Material / Banco
+                {"🧱"} Publicar Material / Banco
               </button>
 
               <button onClick={() => handleAgregarClick('/agregar/flete')} style={{ background: 'none', border: 'none', textAlign: 'left', padding: '6px 8px', fontSize: '13px', color: '#0056b3', cursor: 'pointer', fontWeight: 'bold' }}>
-                {"\uD83D\uDE9B"} Registrar Unidad de Flete
+                {"🚛"} Registrar Unidad de Flete
               </button>
 
               <button onClick={handleCerrarSesion} style={{ background: 'none', border: 'none', textAlign: 'left', padding: '6px 8px', fontSize: '13px', color: '#cc0000', cursor: 'pointer', fontWeight: 'bold', borderTop: '1px solid #eee', marginTop: '6px', paddingTop: '10px' }}>
-                {"\uD83D\uDEAA"} Cerrar Sesi\u00F3n
+                {"🚪"} Cerrar Sesión
               </button>
             </div>
           )}
@@ -260,19 +260,19 @@ export default function Navbar() {
       {/* Sub-barra de categorías públicas */}
       <nav style={{ backgroundColor: '#161616', padding: '9px 20px', display: 'flex', gap: '20px', flexWrap: 'wrap', fontSize: '13px', borderBottom: '1px solid #222', color: '#CCC' }}>
         <span style={{ color: '#FAD02C', fontWeight: 'bold', cursor: 'pointer' }} onClick={() => navigate('/')}>
-          {"\uD83C\uDFD7\uFE0F"} Todo el Cat\u00E1logo
+          {"🏗️"} Todo el Catálogo
         </span>
         <span style={{ cursor: 'pointer' }} onClick={() => navigate('/?cat=Equipo%20Menor%20y%20Herramienta')}>
-          {"\uD83D\uDD28"} Equipo Menor (Rotomartillos / Bailarinas)
+          {"🔨"} Equipo Menor (Rotomartillos / Bailarinas)
         </span>
         <span style={{ cursor: 'pointer' }} onClick={() => navigate('/?cat=Terracer%C3%ADas%20y%20Excavaci%C3%B3n')}>
-          {"\uD83D\uDE9C"} Maquinaria Pesada
+          {"🚜"} Maquinaria Pesada
         </span>
         <span style={{ cursor: 'pointer' }} onClick={() => navigate('/?cat=Accesorios%20y%20Aditamentos')}>
-          {"\uD83D\uDD27"} Accesorios
+          {"🔧"} Accesorios
         </span>
         <span style={{ cursor: 'pointer' }} onClick={() => navigate('/?cat=Materiales%20de%20Construcci%C3%B3n')}>
-          {"\uD83E\uDDF1"} Materiales y Bancos
+          {"🧱"} Materiales y Bancos
         </span>
       </nav>
     </header>

@@ -10,8 +10,8 @@ export default function CheckoutFlete() {
     nombreEquipo: 'Maquinaria / Material en Orden',
     empresa: 'Industrias Wert',
     costoRenta: 450,
-    detallesTiempo: '1 d\u00EDa',
-    municipio: 'Tuxtla Guti\u00E9rrez, Chiapas',
+    detallesTiempo: '1 día',
+    municipio: 'Tuxtla Gutiérrez, Chiapas',
     claseFleteSugerida: 'ligero_pickup',
     modoEntregaInicial: 'obra'
   };
@@ -23,7 +23,7 @@ export default function CheckoutFlete() {
     : 'plataforma';
 
   const [tipoFlete, setTipoFlete] = useState(inicialFlete);
-  const [zonaDestino, setZonaDestino] = useState(datosPrevios.municipio || 'Tuxtla Guti\u00E9rrez Centro / Poniente');
+  const [zonaDestino, setZonaDestino] = useState(datosPrevios.municipio || 'Tuxtla Gutiérrez Centro / Poniente');
   const [tiempoEstimadoMin, setTiempoEstimadoMin] = useState(65);
   const [muestrasReales, setMuestrasReales] = useState(0);
 
@@ -113,20 +113,20 @@ export default function CheckoutFlete() {
   const opcionesLogistica = [
     {
       id: 'ligero_pickup',
-      titulo: '\uD83D\uDE9A Flete Ligero (Pickup / Estaquitas)',
+      titulo: '🚚 Flete Ligero (Pickup / Estaquitas)',
       subtitulo: 'Ideal para rotomartillos, equipo menor y hasta 1,200 kg de material. Unidad afiliada privada.',
       precio: '$350 MXN'
     },
     {
       id: 'plataforma',
-      titulo: '\uD83D\uDE9B Volteo 7m\u00B3-14m\u00B3 / Plataforma Lowboy',
+      titulo: '🚛 Volteo 7m³-14m³ / Plataforma Lowboy',
       subtitulo: 'Para agregados a granel (grava/arena) o maquinaria pesada puesta en obra.',
       precio: '$1,500 MXN'
     },
     {
       id: 'retiro_codigo',
-      titulo: '\uD83C\uDFEA Retiro en Banco o Tienda (C\u00F3digo 6 d\u00EDgitos)',
-      subtitulo: 'Recoges t\u00FA o tu cami\u00F3n mostrando el PIN al despachador para validar con foto al instante.',
+      titulo: '🏪 Retiro en Banco o Tienda (Código 6 dígitos)',
+      subtitulo: 'Recoges tú o tu camión mostrando el PIN al despachador para validar con foto al instante.',
       precio: '$0 MXN'
     }
   ];
@@ -135,15 +135,15 @@ export default function CheckoutFlete() {
     <div style={{ backgroundColor: colors.bg, minHeight: '100vh', color: colors.textMain, fontFamily: 'Arial, sans-serif', padding: '30px 16px', boxSizing: 'border-box' }}>
       <div style={{ maxWidth: '660px', margin: '0 auto' }}>
         <p style={{ fontSize: '14px', color: colors.textSecondary, marginBottom: '20px' }}>
-          <Link to="/" style={{ color: colors.accent, textDecoration: 'none', fontWeight: 'bold' }}>{"\u2190"} Volver al Cat\u00E1logo</Link>
+          <Link to="/" style={{ color: colors.accent, textDecoration: 'none', fontWeight: 'bold' }}>{"←"} Volver al Catálogo</Link>
         </p>
 
         <div style={{ backgroundColor: colors.card, border: `1px solid ${colors.inputBorder}`, borderRadius: '10px', padding: '24px' }}>
           <h1 style={{ margin: '0 0 6px 0', fontSize: '22px', fontWeight: 'bold' }}>
-            {"\uD83D\uDE9A"} Paso 1: Log\u00EDstica de Entrega o Retiro con C\u00F3digo
+            {"🚚"} Paso 1: Logística de Entrega o Retiro con Código
           </h1>
           <p style={{ margin: '0 0 18px 0', fontSize: '13px', color: colors.textSecondary }}>
-            La ubicaci\u00F3n de nuestros fleteros y patios de maquinaria permanece protegida; solo visualizas tarifas y tiempos estimados.
+            La ubicación de nuestros fleteros y patios de maquinaria permanece protegida; solo visualizas tarifas y tiempos estimados.
           </p>
 
           {/* Selector de zona para telemetría */}
@@ -192,11 +192,11 @@ export default function CheckoutFlete() {
 
           {/* Indicador de Telemetría Propia de Tiempos */}
           <div style={{ backgroundColor: colors.greenBg, border: `1px solid ${colors.greenBorder}`, borderRadius: '8px', padding: '12px 14px', marginBottom: '18px', fontSize: '13px' }}>
-            <strong>{"\u23F1\uFE0F"} Tiempo estimado de {tipoFlete === 'retiro_codigo' ? 'validaci\u00F3n en sitio' : 'llegada a obra'}: ~{tiempoEstimadoMin} min</strong>
+            <strong>{"⏱️"} Tiempo estimado de {tipoFlete === 'retiro_codigo' ? 'validación en sitio' : 'llegada a obra'}: ~{tiempoEstimadoMin} min</strong>
             <span style={{ display: 'block', fontSize: '11px', color: colors.textSecondary, marginTop: '3px' }}>
               {muestrasReales >= 3
-                ? `Calculado autom\u00E1ticamente con el historial real de ${muestrasReales} entregas completadas en Industrias Wert.`
-                : 'Estimaci\u00F3n calibrada para zona metropolitana de Tuxtla Guti\u00E9rrez (se autoajusta con cada entrega completada).'}
+                ? `Calculado automáticamente con el historial real de ${muestrasReales} entregas completadas en Industrias Wert.`
+                : 'Estimación calibrada para zona metropolitana de Tuxtla Gutiérrez (se autoajusta con cada entrega completada).'}
             </span>
           </div>
 
@@ -206,7 +206,7 @@ export default function CheckoutFlete() {
               <strong>${costoRenta.toLocaleString('es-MX')} MXN</strong>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', marginBottom: '8px' }}>
-              <span style={{ color: colors.textSecondary }}>Log\u00EDstica seleccionada:</span>
+              <span style={{ color: colors.textSecondary }}>Logística seleccionada:</span>
               <strong>${costoFlete.toLocaleString('es-MX')} MXN</strong>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '17px', borderTop: `1px solid ${colors.inputBorder}`, paddingTop: '8px' }}>
@@ -216,7 +216,7 @@ export default function CheckoutFlete() {
           </div>
 
           <button type="button" onClick={procederAlPago} style={{ width: '100%', minHeight: '48px', backgroundColor: colors.accent, color: '#1A2332', border: 'none', borderRadius: '6px', fontWeight: 'bold', fontSize: '15px', cursor: 'pointer' }}>
-            Continuar al M\u00E9todo de Pago {"\u2192"}
+            Continuar al Método de Pago {"→"}
           </button>
         </div>
       </div>

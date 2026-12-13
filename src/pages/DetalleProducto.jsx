@@ -18,7 +18,7 @@ export default function DetalleProducto() {
   const [proveedor, setProveedor] = useState({
     nombre_empresa: 'Establecimiento Protegido Wert',
     verificado: false,
-    municipio_base: 'Tuxtla Guti\u00E9rrez, Chiapas'
+    municipio_base: 'Tuxtla Gutiérrez, Chiapas'
   });
   const [otrosDelMismoLocal, setOtrosDelMismoLocal] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -40,8 +40,8 @@ export default function DetalleProducto() {
 
   const [nuevaPregunta, setNuevaPregunta] = useState('');
   const [preguntas, setPreguntas] = useState([
-    { texto: '\u00BFC\u00F3mo funciona el retiro con c\u00F3digo en banco o ferreter\u00EDa?', respuesta: 'Al confirmar tu pedido recibes un PIN de 6 d\u00EDgitos. Al llegar al establecimiento lo muestras al encargado, quien toma foto de evidencia y libera tu carga al instante.' },
-    { texto: '\u00BFPuedo combinar varios equipos o materiales en un solo flete?', respuesta: 'S\u00ED. Agr\u00E9galos a tu Carrito de Obra; si pertenecen al mismo local y caben en la misma unidad, viajan juntos en un solo flete.' }
+    { texto: '¿Cómo funciona el retiro con código en banco o ferretería?', respuesta: 'Al confirmar tu pedido recibes un PIN de 6 dígitos. Al llegar al establecimiento lo muestras al encargado, quien toma foto de evidencia y libera tu carga al instante.' },
+    { texto: '¿Puedo combinar varios equipos o materiales en un solo flete?', respuesta: 'Sí. Agrégalos a tu Carrito de Obra; si pertenecen al mismo local y caben en la misma unidad, viajan juntos en un solo flete.' }
   ]);
 
   const colors = {
@@ -80,7 +80,7 @@ export default function DetalleProducto() {
           .maybeSingle();
 
         if (prodError) throw prodError;
-        if (!productoData) throw new Error('El art\u00EDculo solicitado no existe o fue retirado del cat\u00E1logo.');
+        if (!productoData) throw new Error('El artículo solicitado no existe o fue retirado del catálogo.');
 
         if (!montado) return;
         setEquipo(productoData);
@@ -109,7 +109,7 @@ export default function DetalleProducto() {
             setProveedor({
               nombre_empresa: perfilRes.data.nombre_empresa || 'Establecimiento Afiliado',
               verificado: Boolean(perfilRes.data.verificado),
-              municipio_base: perfilRes.data.municipio_base || 'Tuxtla Guti\u00E9rrez, Chiapas'
+              municipio_base: perfilRes.data.municipio_base || 'Tuxtla Gutiérrez, Chiapas'
             });
           }
 
@@ -120,7 +120,7 @@ export default function DetalleProducto() {
       } catch (err) {
         if (montado) {
           console.error('Error al cargar ficha:', err);
-          setErrorCarga(err.message || 'Fallo de conexi\u00F3n al cargar el activo.');
+          setErrorCarga(err.message || 'Fallo de conexión al cargar el activo.');
         }
       } finally {
         if (montado) setLoading(false);
@@ -134,7 +134,7 @@ export default function DetalleProducto() {
   if (loading) {
     return (
       <div style={{ padding: '80px 20px', textAlign: 'center', color: colors.textMain, backgroundColor: colors.bg, minHeight: '100vh', fontFamily: 'Arial, sans-serif' }}>
-        <p style={{ fontSize: '18px' }}>{"\u23F3"} Cargando ficha t\u00E9cnica y galer\u00EDa...</p>
+        <p style={{ fontSize: '18px' }}>{"⏳"} Cargando ficha técnica y galería...</p>
       </div>
     );
   }
@@ -142,10 +142,10 @@ export default function DetalleProducto() {
   if (errorCarga || !equipo) {
     return (
       <div style={{ padding: '80px 20px', textAlign: 'center', color: colors.textMain, backgroundColor: colors.bg, minHeight: '100vh', fontFamily: 'Arial, sans-serif' }}>
-        <h2 style={{ color: colors.accent, fontSize: '24px' }}>Art\u00EDculo No Localizado</h2>
+        <h2 style={{ color: colors.accent, fontSize: '24px' }}>Artículo No Localizado</h2>
         <p style={{ color: colors.textSecondary, margin: '15px 0 25px 0' }}>{errorCarga}</p>
         <button onClick={() => navigate('/')} style={{ minHeight: '48px', backgroundColor: colors.accent, color: '#1A2332', padding: '0 24px', border: 'none', borderRadius: '6px', fontWeight: 'bold', fontSize: '15px', cursor: 'pointer' }}>
-          Volver al Cat\u00E1logo Principal
+          Volver al Catálogo Principal
         </button>
       </div>
     );
@@ -194,12 +194,12 @@ export default function DetalleProducto() {
     ? `${horasRenta} hr(s) el ${fechaInicio || 'Fecha pendiente'}`
     : modalidad === 'mes'
     ? `${mesesRenta} mes(es) desde ${fechaInicio || 'Fecha pendiente'}`
-    : `${unidadesCalculadas} d\u00EDa(s) [${fechaInicio || 'Inicio'} al ${fechaFin || 'Fin'}]`;
+    : `${unidadesCalculadas} día(s) [${fechaInicio || 'Inicio'} al ${fechaFin || 'Fin'}]`;
 
-  const zonaOperativaPublica = proveedor.municipio_base || 'Tuxtla Guti\u00E9rrez, Chiapas';
+  const zonaOperativaPublica = proveedor.municipio_base || 'Tuxtla Gutiérrez, Chiapas';
   const condicionesEquipo = normalizarCondiciones(equipo.condiciones_renta);
   const reglaActiva = condicionesEquipo[modalidad] || condicionesEquipo.dia;
-  const etiquetaModalidad = modalidad === 'hora' ? 'Renta por Hora' : modalidad === 'mes' ? 'Renta por Mes' : 'Renta por D\u00EDa';
+  const etiquetaModalidad = modalidad === 'hora' ? 'Renta por Hora' : modalidad === 'mes' ? 'Renta por Mes' : 'Renta por Día';
 
   const construirPayloadItem = () => ({
     productoId: equipo.id,
@@ -261,19 +261,19 @@ export default function DetalleProducto() {
       subtotal: pUnit,
       pesoKg: Number(prod.peso_kg) || 25,
       modoEntrega,
-      detallesTiempo: esV ? `1 ${prod.unidad_venta || 'unidad'}` : '1 d\u00EDa de renta'
+      detallesTiempo: esV ? `1 ${prod.unidad_venta || 'unidad'}` : '1 día de renta'
     });
     setAvisoCarrito(true);
     setTimeout(() => setAvisoCarrito(false), 3000);
   };
 
   const generarMensajeWhatsApp = () => {
-    const texto = `Hola Central Industrias Wert, solicito validaci\u00F3n para:\n\n` +
-      `\uD83C\uDD94 *Folio:* #${equipo.id}\n` +
-      `\uD83D\uDE9C *Art\u00EDculo:* ${equipo.nombre}\n` +
-      `\uD83D\uDCCD *Zona:* ${zonaOperativaPublica}\n` +
-      `\u23F1\uFE0F *Cantidad/Plazo:* ${periodoTexto}\n` +
-      `\uD83D\uDCB0 *Subtotal:* $${costoRentaTotal.toLocaleString('es-MX')} MXN`;
+    const texto = `Hola Central Industrias Wert, solicito validación para:\n\n` +
+      `🆔 *Folio:* #${equipo.id}\n` +
+      `🚜 *Artículo:* ${equipo.nombre}\n` +
+      `📍 *Zona:* ${zonaOperativaPublica}\n` +
+      `⏱️ *Cantidad/Plazo:* ${periodoTexto}\n` +
+      `💰 *Subtotal:* $${costoRentaTotal.toLocaleString('es-MX')} MXN`;
     return `https://wa.me/${WHATSAPP_CENTRAL_WERT}?text=${encodeURIComponent(texto)}`;
   };
 
@@ -293,7 +293,7 @@ export default function DetalleProducto() {
         <div style={{ fontSize: '14px', color: colors.textSecondary, marginBottom: '18px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <Link to="/" style={{ color: colors.accent, textDecoration: 'none', fontWeight: 'bold' }}>Inicio</Link>
           <span>/</span>
-          <span>{equipo.categoria_obra || 'Cat\u00E1logo'}</span>
+          <span>{equipo.categoria_obra || 'Catálogo'}</span>
           <span>/</span>
           <span style={{ color: colors.textMain }}>{equipo.nombre}</span>
         </div>
@@ -302,26 +302,26 @@ export default function DetalleProducto() {
         <div style={{ marginBottom: '22px' }}>
           {esMaterialVenta ? (
             <div style={{ backgroundColor: colors.greenBg, border: `1px solid ${colors.greenBorder}`, borderRadius: '8px', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <span style={{ fontSize: '24px' }}>{"\uD83C\uDFEA"}</span>
+              <span style={{ fontSize: '24px' }}>{"🏪"}</span>
               <div>
                 <h3 style={{ margin: 0, color: '#7EE787', fontSize: '15px', fontWeight: 'bold' }}>
-                  Banco / Casa de Materiales con Ubicaci\u00F3n P\u00FAblica y Retiro por C\u00F3digo
+                  Banco / Casa de Materiales con Ubicación Pública y Retiro por Código
                 </h3>
                 <p style={{ margin: '3px 0 0 0', fontSize: '13px', color: colors.textMain }}>
-                  Puedes recoger directo con tu cami\u00F3n mostrando tu c\u00F3digo de 6 d\u00EDgitos en <strong>{equipo.ubicacion_almacen || zonaOperativaPublica}</strong>, o pedir entrega en obra con nuestra red privada de volteos y pickups.
+                  Puedes recoger directo con tu camión mostrando tu código de 6 dígitos en <strong>{equipo.ubicacion_almacen || zonaOperativaPublica}</strong>, o pedir entrega en obra con nuestra red privada de volteos y pickups.
                 </p>
               </div>
             </div>
           ) : (
             <div style={{ backgroundColor: colors.warnBg, border: `1px solid ${colors.warnBorder}`, borderRadius: '8px', padding: '14px 18px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
-                <span style={{ fontSize: '22px' }}>{"\uD83D\uDD12"}</span>
+                <span style={{ fontSize: '22px' }}>{"🔒"}</span>
                 <h3 style={{ margin: 0, color: colors.warnText, fontSize: '15px', fontWeight: 'bold' }}>
-                  Operaci\u00F3n con Privacidad Protegida y Custodia Intermedia
+                  Operación con Privacidad Protegida y Custodia Intermedia
                 </h3>
               </div>
               <p style={{ margin: 0, fontSize: '13px', color: colors.textSecondary, lineHeight: '1.4' }}>
-                Para seguridad del propietario, el tel\u00E9fono directo y la ubicaci\u00F3n exacta del patio permanecen cifrados hasta confirmar la orden.
+                Para seguridad del propietario, el teléfono directo y la ubicación exacta del patio permanecen cifrados hasta confirmar la orden.
               </p>
             </div>
           )}
@@ -380,19 +380,19 @@ export default function DetalleProducto() {
 
             <div style={{ backgroundColor: colors.card, padding: '16px', borderRadius: '8px', border: `1px solid ${colors.inputBorder}`, marginBottom: '18px' }}>
               <h3 style={{ margin: '0 0 6px 0', color: colors.accent, fontSize: '13px', textTransform: 'uppercase' }}>
-                {"\uD83D\uDCCD"} Ubicaci\u00F3n y Disponibilidad
+                {"📍"} Ubicación y Disponibilidad
               </h3>
               <p style={{ margin: 0, fontSize: '14px', color: colors.textSecondary, lineHeight: '1.5' }}>
                 {esMaterialVenta ? (
                   <>
-                    Direcci\u00F3n p\u00FAblica de carga: <strong style={{ color: colors.textMain }}>{equipo.ubicacion_almacen || zonaOperativaPublica}</strong>.<br />
+                    Dirección pública de carga: <strong style={{ color: colors.textMain }}>{equipo.ubicacion_almacen || zonaOperativaPublica}</strong>.<br />
                     Establecimiento: <strong style={{ color: colors.textMain }}>{proveedor.nombre_empresa}</strong>.
                   </>
                 ) : (
                   <>
                     Zona operativa: <strong style={{ color: colors.textMain }}>{zonaOperativaPublica}</strong>.<br />
-                    Patio exacto: <strong style={{ color: colors.goldText }}>{"\uD83D\uDD12"} Protegido hasta confirmar orden</strong>.<br />
-                    Hor\u00F3metro: <strong style={{ color: colors.textMain }}>{equipo.horometro ? `${Number(equipo.horometro).toLocaleString('es-MX')} hrs` : 'N/A (Equipo menor)'}</strong>.
+                    Patio exacto: <strong style={{ color: colors.goldText }}>{"🔒"} Protegido hasta confirmar orden</strong>.<br />
+                    Horómetro: <strong style={{ color: colors.textMain }}>{equipo.horometro ? `${Number(equipo.horometro).toLocaleString('es-MX')} hrs` : 'N/A (Equipo menor)'}</strong>.
                   </>
                 )}
               </p>
@@ -407,13 +407,13 @@ export default function DetalleProducto() {
                   </td>
                 </tr>
                 <tr style={{ borderBottom: `1px solid ${colors.cardLight}` }}>
-                  <td style={{ padding: '10px 0', color: colors.textSecondary }}>Log\u00EDstica Compatible:</td>
+                  <td style={{ padding: '10px 0', color: colors.textSecondary }}>Logística Compatible:</td>
                   <td style={{ padding: '10px 0', fontWeight: 'bold', color: '#7EE787' }}>
                     {equipo.clase_flete === 'ligero_pickup'
-                      ? '\uD83D\uDE9A Flete Ligero (Pickup / Estaquitas)'
+                      ? '🚚 Flete Ligero (Pickup / Estaquitas)'
                       : equipo.clase_flete === 'volteo'
-                      ? '\uD83D\uDE9B Volteo 7 m\u00B3 / 14 m\u00B3 o Retiro en Banco'
-                      : '\uD83D\uDE9C Cama Baja / Plataforma'}
+                      ? '🚛 Volteo 7 m³ / 14 m³ o Retiro en Banco'
+                      : '🚜 Cama Baja / Plataforma'}
                   </td>
                 </tr>
                 <tr style={{ borderBottom: `1px solid ${colors.cardLight}` }}>
@@ -436,7 +436,7 @@ export default function DetalleProducto() {
                 <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
                   {[
                     { key: 'hora', label: 'Por Hora' },
-                    { key: 'dia', label: 'Por D\u00EDa' },
+                    { key: 'dia', label: 'Por Día' },
                     { key: 'mes', label: 'Por Mes' }
                   ].map((m) => (
                     <button key={m.key} type="button" onClick={() => { setModalidad(m.key); setFechaInicio(''); setFechaFin(''); }} style={{ flex: 1, minHeight: '42px', fontSize: '13px', borderRadius: '6px', border: 'none', backgroundColor: modalidad === m.key ? colors.accent : colors.inputBg, color: modalidad === m.key ? '#1A2332' : colors.textMain, fontWeight: 'bold', cursor: 'pointer' }}>
@@ -473,7 +473,7 @@ export default function DetalleProducto() {
                   <input type="date" value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} style={{ width: '100%', minHeight: '42px', padding: '8px 12px', borderRadius: '4px', backgroundColor: colors.inputBg, color: colors.textMain, border: `1px solid ${colors.inputBorder}`, boxSizing: 'border-box', marginTop: '4px' }} />
                 </div>
                 <div>
-                  <span style={{ fontSize: '12px', color: colors.textSecondary }}>Fecha de t\u00E9rmino:</span>
+                  <span style={{ fontSize: '12px', color: colors.textSecondary }}>Fecha de término:</span>
                   <input type="date" min={fechaInicio || undefined} value={fechaFin} onChange={(e) => setFechaFin(e.target.value)} style={{ width: '100%', minHeight: '42px', padding: '8px 12px', borderRadius: '4px', backgroundColor: colors.inputBg, color: colors.textMain, border: `1px solid ${colors.inputBorder}`, boxSizing: 'border-box', marginTop: '4px' }} />
                 </div>
               </div>
@@ -489,14 +489,14 @@ export default function DetalleProducto() {
             {/* Selector de Modalidad de Recepción */}
             <div style={{ marginBottom: '14px' }}>
               <label style={{ fontSize: '12px', color: colors.textSecondary, display: 'block', marginBottom: '6px', fontWeight: 'bold' }}>
-                \u00BFC\u00F3mo recibir\u00E1s tu pedido?
+                ¿Cómo recibirás tu pedido?
               </label>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                 <button type="button" onClick={() => setModoEntrega('obra')} style={{ minHeight: '42px', padding: '6px', borderRadius: '6px', border: modoEntrega === 'obra' ? `2px solid ${colors.accent}` : `1px solid ${colors.inputBorder}`, backgroundColor: colors.inputBg, color: colors.textMain, fontSize: '12px', fontWeight: 'bold', cursor: 'pointer' }}>
-                  {"\uD83D\uDE9A"} Entrega en Obra
+                  {"🚚"} Entrega en Obra
                 </button>
                 <button type="button" onClick={() => setModoEntrega('retiro_tienda')} style={{ minHeight: '42px', padding: '6px', borderRadius: '6px', border: modoEntrega === 'retiro_tienda' ? `2px solid ${colors.accent}` : `1px solid ${colors.inputBorder}`, backgroundColor: colors.inputBg, color: colors.textMain, fontSize: '12px', fontWeight: 'bold', cursor: 'pointer' }}>
-                  {"\uD83C\uDFEA"} Retiro con C\u00F3digo
+                  {"🏪"} Retiro con Código
                 </button>
               </div>
             </div>
@@ -510,27 +510,27 @@ export default function DetalleProducto() {
               </div>
               {costoRentaTotal <= 3000 && (
                 <p style={{ margin: '6px 0 0 0', fontSize: '11px', color: '#7EE787' }}>
-                  {"\uD83D\uDCB5"} Elegible para pago en Efectivo contra entrega/retiro o Transferencia SPEI.
+                  {"💵"} Elegible para pago en Efectivo contra entrega/retiro o Transferencia SPEI.
                 </p>
               )}
             </div>
 
             {avisoCarrito && (
               <div style={{ backgroundColor: colors.greenBg, border: `1px solid ${colors.greenBorder}`, color: '#FFF', padding: '10px', borderRadius: '6px', fontSize: '12px', marginBottom: '10px', textAlign: 'center' }}>
-                {"\u2705"} Agregado al Carrito de Obra. <Link to="/carrito" style={{ color: colors.goldText, fontWeight: 'bold' }}>Ver Carrito {"\u2192"}</Link>
+                {"✅"} Agregado al Carrito de Obra. <Link to="/carrito" style={{ color: colors.goldText, fontWeight: 'bold' }}>Ver Carrito {"→"}</Link>
               </div>
             )}
 
             <button type="button" onClick={handleAgregarAlCarrito} style={{ width: '100%', minHeight: '46px', backgroundColor: colors.cardLight, color: colors.textMain, border: `1px solid ${colors.accent}`, borderRadius: '6px', fontWeight: 'bold', fontSize: '14px', cursor: 'pointer', marginBottom: '10px' }}>
-              {"\uD83D\uDED2"} Agregar al Carrito (Aprovechar Flete)
+              {"🛒"} Agregar al Carrito (Aprovechar Flete)
             </button>
 
             <button type="button" onClick={iniciarOrdenDirecta} style={{ width: '100%', minHeight: '48px', backgroundColor: colors.accent, color: '#1A2332', border: 'none', borderRadius: '6px', fontWeight: 'bold', fontSize: '15px', cursor: 'pointer', marginBottom: '10px' }}>
-              {"\u26A1"} Continuar con Esta Orden {"\u2192"}
+              {"⚡"} Continuar con Esta Orden {"→"}
             </button>
 
             <a href={generarMensajeWhatsApp()} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', width: '100%', minHeight: '40px', backgroundColor: 'transparent', color: colors.textSecondary, border: `1px solid ${colors.inputBorder}`, textDecoration: 'none', borderRadius: '6px', fontSize: '12px', boxSizing: 'border-box' }}>
-              {"\uD83D\uDCAC"} Soporte Oficial Wert ({WHATSAPP_FORMATEADO})
+              {"💬"} Soporte Oficial Wert ({WHATSAPP_FORMATEADO})
             </a>
           </div>
         </div>
@@ -539,10 +539,10 @@ export default function DetalleProducto() {
         {otrosDelMismoLocal.length > 0 && (
           <div style={{ marginTop: '30px', backgroundColor: colors.cardInner, border: `1px solid ${colors.accent}`, borderRadius: '10px', padding: '20px' }}>
             <h3 style={{ margin: '0 0 6px 0', color: colors.accent, fontSize: '16px' }}>
-              {"\uD83D\uDE9A"} Aprovecha este mismo flete — Otros art\u00EDculos en {proveedor.nombre_empresa}
+              {"🚚"} Aprovecha este mismo flete — Otros artículos en {proveedor.nombre_empresa}
             </h3>
             <p style={{ margin: '0 0 14px 0', fontSize: '13px', color: colors.textSecondary }}>
-              S\u00FAmalos a tu carrito para enviarlos juntos desde el mismo establecimiento sin pagar doble traslado:
+              Súmalos a tu carrito para enviarlos juntos desde el mismo establecimiento sin pagar doble traslado:
             </p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
               {otrosDelMismoLocal.map((otro) => (
@@ -552,7 +552,7 @@ export default function DetalleProducto() {
                       {otro.nombre}
                     </Link>
                     <span style={{ color: colors.accent, fontWeight: 'bold', fontSize: '13px' }}>
-                      ${Number(otro.precio_dia || 0).toLocaleString('es-MX')} MXN / {otro.tipo_operacion === 'venta' ? (otro.unidad_venta || 'unidad') : 'd\u00EDa'}
+                      ${Number(otro.precio_dia || 0).toLocaleString('es-MX')} MXN / {otro.tipo_operacion === 'venta' ? (otro.unidad_venta || 'unidad') : 'día'}
                     </span>
                   </div>
                   <button type="button" onClick={() => agregarComplementoRapido(otro)} style={{ minHeight: '36px', backgroundColor: colors.accent, color: '#1A2332', border: 'none', borderRadius: '5px', fontWeight: 'bold', fontSize: '12px', cursor: 'pointer' }}>
@@ -568,7 +568,7 @@ export default function DetalleProducto() {
         {!esMaterialVenta && (
           <div style={{ marginTop: '32px', backgroundColor: colors.card, border: `1px solid ${colors.inputBorder}`, borderRadius: '10px', padding: '22px' }}>
             <h2 style={{ margin: '0 0 14px 0', color: colors.textMain, fontSize: '18px', fontWeight: 'bold' }}>
-              {"\u2696\uFE0F"} Derechos y Obligaciones ({etiquetaModalidad})
+              {"⚖️"} Derechos y Obligaciones ({etiquetaModalidad})
             </h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px' }}>
               <div style={{ backgroundColor: colors.cardInner, padding: '12px', borderRadius: '6px', border: `1px solid ${colors.inputBorder}` }}>
@@ -576,7 +576,7 @@ export default function DetalleProducto() {
                 <p style={{ margin: 0, fontSize: '12px', color: colors.textSecondary }}>{reglaActiva.mantenimiento}</p>
               </div>
               <div style={{ backgroundColor: colors.cardInner, padding: '12px', borderRadius: '6px', border: `1px solid ${colors.inputBorder}` }}>
-                <h4 style={{ margin: '0 0 4px 0', color: colors.accent, fontSize: '13px' }}>2. Transporte y Devoluci\u00F3n</h4>
+                <h4 style={{ margin: '0 0 4px 0', color: colors.accent, fontSize: '13px' }}>2. Transporte y Devolución</h4>
                 <p style={{ margin: 0, fontSize: '12px', color: colors.textSecondary }}>{reglaActiva.transporte}</p>
               </div>
               <div style={{ backgroundColor: colors.cardInner, padding: '12px', borderRadius: '6px', border: `1px solid ${colors.inputBorder}` }}>
@@ -604,7 +604,7 @@ export default function DetalleProducto() {
         {/* PREGUNTAS TÉCNICAS */}
         <div style={{ maxWidth: '850px' }}>
           <h2 style={{ color: colors.textMain, margin: '0 0 14px 0', fontSize: '18px' }}>
-            {"\uD83D\uDCAC"} Preguntas y Soporte en Obra
+            {"💬"} Preguntas y Soporte en Obra
           </h2>
           <form onSubmit={manejarPregunta} style={{ display: 'flex', gap: '10px', marginBottom: '20px', flexWrap: 'wrap' }}>
             <input type="text" placeholder="Escribe tu consulta sobre disponibilidad, entrega o retiro..." value={nuevaPregunta} onChange={(e) => setNuevaPregunta(e.target.value)} style={{ flex: 1, minWidth: '250px', minHeight: '44px', padding: '10px 14px', borderRadius: '6px', border: `1px solid ${colors.inputBorder}`, backgroundColor: colors.inputBg, color: colors.textMain, fontSize: '14px', boxSizing: 'border-box' }} />
@@ -615,8 +615,8 @@ export default function DetalleProducto() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {preguntas.map((p, index) => (
               <div key={index} style={{ backgroundColor: colors.card, padding: '14px', borderRadius: '6px', border: `1px solid ${colors.inputBorder}` }}>
-                <p style={{ margin: '0 0 4px 0', color: colors.textMain, fontWeight: 'bold', fontSize: '14px' }}>{"\u2753"} {p.texto}</p>
-                <p style={{ margin: 0, color: colors.textSecondary, fontSize: '13px' }}>{"\u21B3"} {p.respuesta}</p>
+                <p style={{ margin: '0 0 4px 0', color: colors.textMain, fontWeight: 'bold', fontSize: '14px' }}>{"❓"} {p.texto}</p>
+                <p style={{ margin: 0, color: colors.textSecondary, fontSize: '13px' }}>{"↳"} {p.respuesta}</p>
               </div>
             ))}
           </div>

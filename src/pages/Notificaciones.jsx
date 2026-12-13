@@ -144,7 +144,7 @@ export default function Notificaciones() {
   if (loading) {
     return (
       <div style={{ minHeight: '85vh', backgroundColor: colors.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: colors.textMain, fontFamily: 'Arial, sans-serif' }}>
-        <p style={{ fontSize: '18px' }}>{"\u23F3"} Sincronizando centro de avisos...</p>
+        <p style={{ fontSize: '18px' }}>{"⏳"} Sincronizando centro de avisos...</p>
       </div>
     );
   }
@@ -157,7 +157,7 @@ export default function Notificaciones() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', borderBottom: `1px solid ${colors.inputBorder}`, paddingBottom: '16px', marginBottom: '20px' }}>
           <div>
             <h1 style={{ fontSize: '22px', margin: '0 0 4px 0', fontWeight: 'bold', color: colors.textMain }}>
-              {"\uD83D\uDD14"} Alertas y Confirmaciones
+              {"🔔"} Alertas y Confirmaciones
             </h1>
             <p style={{ margin: 0, fontSize: '13px', color: colors.textSecondary }}>
               Avisos operativos sobre rentas, equipo menor, fletes y materiales
@@ -180,7 +180,7 @@ export default function Notificaciones() {
                   fontWeight: 'bold'
                 }}
               >
-                Marcar todas le\u00EDdas
+                Marcar todas leídas
               </button>
             )}
 
@@ -200,7 +200,7 @@ export default function Notificaciones() {
                 fontWeight: 'bold'
               }}
             >
-              {"\u2190"} Volver al Cat\u00E1logo
+              {"←"} Volver al Catálogo
             </Link>
           </div>
         </div>
@@ -221,8 +221,8 @@ export default function Notificaciones() {
           <div style={{ flex: 1, minWidth: '240px' }}>
             <h3 style={{ margin: '0 0 4px 0', fontSize: '15px', color: colors.textMain }}>
               {permisoPush === 'granted'
-                ? '\u2705 Alertas Directas Activadas en este Dispositivo'
-                : '\uD83D\uDCF2 Recibe Notificaciones Directas en tu Celular'}
+                ? '✅ Alertas Directas Activadas en este Dispositivo'
+                : '📲 Recibe Notificaciones Directas en tu Celular'}
             </h3>
             <p style={{ margin: 0, fontSize: '12px', color: colors.textSecondary, lineHeight: '1.4' }}>
               {permisoPush === 'granted'
@@ -250,8 +250,8 @@ export default function Notificaciones() {
             {activandoPush
               ? 'Vinculando...'
               : permisoPush === 'granted'
-              ? '\uD83D\uDD04 Re-sincronizar Push'
-              : '\uD83D\uDD14 Activar Alertas Push'}
+              ? '🔄 Re-sincronizar Push'
+              : '🔔 Activar Alertas Push'}
           </button>
         </div>
 
@@ -289,14 +289,14 @@ export default function Notificaciones() {
                 >
                   <div style={{ flex: 1 }}>
                     <h3 style={{ margin: '0 0 4px 0', color: n.leido ? colors.textSecondary : colors.textMain, fontSize: '16px', fontWeight: 'bold' }}>
-                      {n.titulo || 'Aviso de Operaci\u00F3n'}
+                      {n.titulo || 'Aviso de Operación'}
                     </h3>
                     <p style={{ margin: '0 0 6px 0', color: colors.textSecondary, fontSize: '14px', lineHeight: '1.4' }}>
                       {n.mensaje}
                     </p>
                     {fechaTexto && (
                       <span style={{ color: '#8898AA', fontSize: '12px' }}>
-                        {"\uD83D\uDD52"} {new Date(fechaTexto).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' })}
+                        {"🕒"} {new Date(fechaTexto).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' })}
                       </span>
                     )}
                   </div>
@@ -320,7 +320,7 @@ export default function Notificaciones() {
                         gap: '6px'
                       }}
                     >
-                      {"\u2714"} Le\u00EDda
+                      {"✔"} Leída
                     </button>
                   )}
                 </div>

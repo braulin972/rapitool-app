@@ -29,12 +29,12 @@ const NO_IMAGE_PLACEHOLDER = "data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D
 
 const FILTROS_CATEGORIA = [
   { id: '', label: 'Todos' },
-  { id: 'Equipo Menor y Herramienta', label: '\uD83D\uDD28 Equipo Menor' },
-  { id: 'Terracer\u00EDas y Excavaci\u00F3n', label: '\uD83D\uDE9C Terracer\u00EDas' },
-  { id: 'Demolici\u00F3n y Trituraci\u00F3n', label: '\u2692\uFE0F Demolici\u00F3n' },
-  { id: 'Compactaci\u00F3n y Pavimentaci\u00F3n', label: '\uD83D\uDEE3\uFE0F Compactaci\u00F3n' },
-  { id: 'Accesorios y Aditamentos', label: '\uD83D\uDD27 Accesorios' },
-  { id: 'Materiales de Construcci\u00F3n', label: '\uD83E\uDDF1 Materiales y Bancos' }
+  { id: 'Equipo Menor y Herramienta', label: '🔨 Equipo Menor' },
+  { id: 'Terracerías y Excavación', label: '🚜 Terracerías' },
+  { id: 'Demolición y Trituración', label: '⚒️ Demolición' },
+  { id: 'Compactación y Pavimentación', label: '🛣️ Compactación' },
+  { id: 'Accesorios y Aditamentos', label: '🔧 Accesorios' },
+  { id: 'Materiales de Construcción', label: '🧱 Materiales y Bancos' }
 ];
 
 const publicStyles = {
@@ -55,7 +55,7 @@ export default function App() {
   const [searchParams, setSearchParams] = useSearchParams();
   const terminoBusqueda = (searchParams.get('q') || '').trim();
   const categoriaFiltro = (searchParams.get('cat') || '').trim();
-  const ubicacionObra = 'Tuxtla Guti\u00E9rrez y Chiapas';
+  const ubicacionObra = 'Tuxtla Gutiérrez y Chiapas';
 
   useEffect(() => {
     let activo = true;
@@ -86,7 +86,7 @@ export default function App() {
         if (activo) setEquipos(data || []);
       } catch (err) {
         console.error('Error al consultar productos:', err.message || err);
-        if (activo) setErrorCarga('No se pudo cargar el cat\u00E1logo. Intenta nuevamente m\u00E1s tarde.');
+        if (activo) setErrorCarga('No se pudo cargar el catálogo. Intenta nuevamente más tarde.');
       } finally {
         if (activo) setLoading(false);
       }
@@ -139,10 +139,10 @@ export default function App() {
               element={
                 <div style={{ padding: '32px 0 50px 0', textAlign: 'center' }}>
                   <h2 style={{ fontSize: '24px', fontWeight: 'bold', margin: '0 0 6px 0' }}>
-                    Maquinaria, Equipo Menor y Materiales de Construcci\u00F3n
+                    Maquinaria, Equipo Menor y Materiales de Construcción
                   </h2>
                   <p style={{ color: '#C5D1E0', margin: '0 0 18px 0', fontSize: '14px' }}>
-                    {"\uD83D\uDCCD"} Zona de cobertura: <span style={{ color: '#FAD02C', fontWeight: 'bold' }}>{ubicacionObra}</span> • Combina art\u00EDculos del mismo local y ahorra en flete
+                    {"📍"} Zona de cobertura: <span style={{ color: '#FAD02C', fontWeight: 'bold' }}>{ubicacionObra}</span> • Combina artículos del mismo local y ahorra en flete
                   </p>
 
                   {/* Píldoras de filtro por categoría */}
@@ -173,21 +173,21 @@ export default function App() {
 
                   {terminoBusqueda && (
                     <p style={{ color: '#C5D1E0', marginTop: '14px', fontSize: '14px' }}>
-                      Filtrando por: <strong>"{terminoBusqueda}"</strong> \u2014 <Link to="/" style={{ color: '#FAD02C' }}>Ver todo</Link>
+                      Filtrando por: <strong>"{terminoBusqueda}"</strong> — <Link to="/" style={{ color: '#FAD02C' }}>Ver todo</Link>
                     </p>
                   )}
 
                   {loading ? (
-                    <p style={{ color: '#888', marginTop: '35px' }}>Cargando cat\u00E1logo...</p>
+                    <p style={{ color: '#888', marginTop: '35px' }}>Cargando catálogo...</p>
                   ) : errorCarga ? (
                     <p style={{ color: '#FF5555', marginTop: '35px' }}>{errorCarga}</p>
                   ) : equipos.length === 0 ? (
-                    <p style={{ color: '#8898AA', marginTop: '40px' }}>No hay equipos o materiales disponibles en esta categor\u00EDa por el momento.</p>
+                    <p style={{ color: '#8898AA', marginTop: '40px' }}>No hay equipos o materiales disponibles en esta categoría por el momento.</p>
                   ) : (
                     <div style={publicStyles.grid}>
                       {equipos.map((equipo) => {
                         const esVenta = equipo.tipo_operacion === 'venta';
-                        const etiquetaUnidad = esVenta ? (equipo.unidad_venta || 'unidad') : 'd\u00EDa';
+                        const etiquetaUnidad = esVenta ? (equipo.unidad_venta || 'unidad') : 'día';
                         return (
                           <Link to={`/producto/${equipo.id}`} key={equipo.id} style={publicStyles.card}>
                             <div style={publicStyles.imgContainer}>
@@ -212,7 +212,7 @@ export default function App() {
                                 borderRadius: '4px',
                                 border: '1px solid rgba(255,255,255,0.15)'
                               }}>
-                                {esVenta ? '\uD83E\uDDF1 MATERIAL' : (equipo.categoria_obra || 'RENTA')}
+                                {esVenta ? '🧱 MATERIAL' : (equipo.categoria_obra || 'RENTA')}
                               </span>
                             </div>
                             <div style={publicStyles.content}>
@@ -223,12 +223,12 @@ export default function App() {
                                 </span>
                                 {equipo.clase_flete === 'ligero_pickup' && (
                                   <span style={{ display: 'block', fontSize: '11px', color: '#7EE787', marginTop: '4px', textAlign: 'left' }}>
-                                    {"\uD83D\uDE9A"} Apto para Flete Ligero (Pickup)
+                                    {"🚚"} Apto para Flete Ligero (Pickup)
                                   </span>
                                 )}
                               </div>
                               <div style={publicStyles.btnRent}>
-                                {esVenta ? '\uD83D\uDED2 Ver Material y Cotizar' : '\u26A1 Ver Detalles y Rentar'}
+                                {esVenta ? '🛒 Ver Material y Cotizar' : '⚡ Ver Detalles y Rentar'}
                               </div>
                             </div>
                           </Link>
@@ -245,7 +245,7 @@ export default function App() {
               element={
                 <div style={{ textAlign: 'center', padding: '80px 20px' }}>
                   <h2 style={{ fontSize: '32px', color: '#FAD02C' }}>404</h2>
-                  <p style={{ color: '#AAA', margin: '15px 0' }}>La p\u00E1gina que buscas no existe o fue movida.</p>
+                  <p style={{ color: '#AAA', margin: '15px 0' }}>La página que buscas no existe o fue movida.</p>
                   <Link to="/" style={{ color: '#000', backgroundColor: '#FAD02C', padding: '10px 20px', borderRadius: '4px', textDecoration: 'none', fontWeight: 'bold' }}>
                     Volver al Inicio
                   </Link>

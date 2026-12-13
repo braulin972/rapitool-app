@@ -22,11 +22,11 @@ const MAX_FOTOS = 8;
 
 const CATEGORIAS_EQUIPO = [
   'Equipo Menor y Herramienta',
-  'Terracer\u00EDas y Excavaci\u00F3n',
-  'Demolici\u00F3n y Trituraci\u00F3n',
-  'Compactaci\u00F3n y Pavimentaci\u00F3n',
+  'Terracerías y Excavación',
+  'Demolición y Trituración',
+  'Compactación y Pavimentación',
   'Accesorios y Aditamentos',
-  'Energ\u00EDa e Iluminaci\u00F3n'
+  'Energía e Iluminación'
 ];
 
 function ControladorCentro({ posicion }) {
@@ -56,7 +56,7 @@ export default function AgregarRenta() {
   const [anchoMetros, setAnchoMetros] = useState('');
   const [altoMetros, setAltoMetros] = useState('');
 
-  const [direccion, setDireccion] = useState('Tuxtla Guti\u00E9rrez, Chiapas');
+  const [direccion, setDireccion] = useState('Tuxtla Gutiérrez, Chiapas');
   const [posicion, setPosicion] = useState(CENTRO_CHIAPAS);
 
   const [tabCondicion, setTabCondicion] = useState('dia');
@@ -131,7 +131,7 @@ export default function AgregarRenta() {
     setErrorFeedback(null);
     const espaciosDisponibles = MAX_FOTOS - imagenesSeleccionadas.length;
     if (espaciosDisponibles <= 0) {
-      setErrorFeedback(`M\u00E1ximo ${MAX_FOTOS} fotograf\u00EDas por equipo.`);
+      setErrorFeedback(`Máximo ${MAX_FOTOS} fotografías por equipo.`);
       return;
     }
 
@@ -291,7 +291,7 @@ export default function AgregarRenta() {
     <div style={{ backgroundColor: colors.bg, minHeight: '100vh', padding: '30px 16px', fontFamily: 'Arial, sans-serif', boxSizing: 'border-box' }}>
       <div style={{ maxWidth: '720px', margin: '0 auto', backgroundColor: colors.card, padding: '30px 24px', borderRadius: '10px', border: `1px solid ${colors.inputBorder}`, boxShadow: '0 8px 24px rgba(0,0,0,0.3)' }}>
         <h1 style={{ color: colors.textMain, fontSize: '22px', margin: '0 0 6px 0', textAlign: 'center', fontWeight: 'bold' }}>
-          {"\uD83D\uDE9C"} Alta de Equipo Pesado, Equipo Menor o Accesorio
+          {"🚜"} Alta de Equipo Pesado, Equipo Menor o Accesorio
         </h1>
         <p style={{ color: colors.textSecondary, fontSize: '14px', textAlign: 'center', margin: '0 0 24px 0', lineHeight: '1.4' }}>
           Clasifica tu equipo para que los clientes puedan combinarlo en su carrito y aprovechar un mismo flete.
@@ -299,14 +299,14 @@ export default function AgregarRenta() {
 
         {errorFeedback && (
           <div style={{ backgroundColor: colors.errorBg, border: `1px solid ${colors.errorBorder}`, color: colors.textMain, padding: '12px', borderRadius: '6px', fontSize: '14px', marginBottom: '20px' }}>
-            {"\u26A0\uFE0F"} {errorFeedback}
+            {"⚠️"} {errorFeedback}
           </div>
         )}
 
         <form onSubmit={handleSubirMaquinaria} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
             <div>
-              <label style={labelStyle}>Categor\u00EDa Operativa:</label>
+              <label style={labelStyle}>Categoría Operativa:</label>
               <select style={inputStyle} value={categoriaObra} onChange={(e) => setCategoriaObra(e.target.value)} required>
                 {CATEGORIAS_EQUIPO.map((cat) => (
                   <option key={cat} value={cat}>{cat}</option>
@@ -320,7 +320,7 @@ export default function AgregarRenta() {
                 style={inputStyle}
                 type="text"
                 list="sugerencias-equipo"
-                placeholder="Ej. Rotomartillo, Bailarina, Excavadora, Martillo Hidr\u00E1ulico"
+                placeholder="Ej. Rotomartillo, Bailarina, Excavadora, Martillo Hidráulico"
                 value={tipo}
                 onChange={(e) => setTipo(e.target.value)}
                 required
@@ -334,8 +334,8 @@ export default function AgregarRenta() {
                 <option value="Excavadora" />
                 <option value="Retroexcavadora" />
                 <option value="Vibrocompactador" />
-                <option value="Martillo Hidr\u00E1ulico (Accesorio)" />
-                <option value="Cuchar\u00F3n / Bote de Zanjeo" />
+                <option value="Martillo Hidráulico (Accesorio)" />
+                <option value="Cucharón / Bote de Zanjeo" />
               </datalist>
             </div>
           </div>
@@ -353,14 +353,14 @@ export default function AgregarRenta() {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
             <div>
-              <label style={labelStyle}>Hor\u00F3metro Actual (hrs):</label>
+              <label style={labelStyle}>Horómetro Actual (hrs):</label>
               <input style={inputStyle} type="number" step="0.1" placeholder="Ej. 0 para equipo menor o 4250" value={horometro} onChange={(e) => setHorometro(e.target.value)} />
             </div>
             <div>
               <label style={labelStyle}>Peso Aproximado (Kg) *:</label>
               <input style={inputStyle} type="number" placeholder="Ej. 18 (rotomartillo) o 21000 (excavadora)" value={pesoKg} onChange={(e) => setPesoKg(e.target.value)} required />
               <span style={{ fontSize: '11px', color: colors.textSecondary }}>
-                {Number(pesoKg || 0) <= 1200 ? '\uD83D\uDE9A Clasificado autom\u00E1ticamente para Flete Ligero (Pickup/Estaquitas)' : '\uD83D\uDE9B Clasificado para Cama Baja / Lowboy'}
+                {Number(pesoKg || 0) <= 1200 ? '🚚 Clasificado automáticamente para Flete Ligero (Pickup/Estaquitas)' : '🚛 Clasificado para Cama Baja / Lowboy'}
               </span>
             </div>
           </div>
@@ -368,7 +368,7 @@ export default function AgregarRenta() {
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
               <label style={{ ...labelStyle, marginBottom: 0 }}>
-                {"\uD83D\uDCF8"} Galer\u00EDa de Fotograf\u00EDas (Hasta {MAX_FOTOS} fotos):
+                {"📸"} Galería de Fotografías (Hasta {MAX_FOTOS} fotos):
               </label>
               <span style={{ fontSize: '12px', color: colors.accent, fontWeight: 'bold' }}>
                 {imagenesSeleccionadas.length} / {MAX_FOTOS} seleccionadas
@@ -386,7 +386,7 @@ export default function AgregarRenta() {
                     ) : (
                       <button type="button" onClick={() => moverAPortada(idx)} style={{ position: 'absolute', top: '4px', left: '4px', backgroundColor: 'rgba(26, 35, 50, 0.88)', color: colors.textMain, fontSize: '10px', border: `1px solid ${colors.inputBorder}`, padding: '2px 6px', borderRadius: '4px', cursor: 'pointer' }}>Hacer portada</button>
                     )}
-                    <button type="button" onClick={() => eliminarFoto(idx)} style={{ position: 'absolute', top: '4px', right: '4px', width: '22px', height: '22px', borderRadius: '50%', border: 'none', backgroundColor: 'rgba(180, 40, 40, 0.9)', color: '#FFF', fontWeight: 'bold', fontSize: '12px', cursor: 'pointer' }}>\u00D7</button>
+                    <button type="button" onClick={() => eliminarFoto(idx)} style={{ position: 'absolute', top: '4px', right: '4px', width: '22px', height: '22px', borderRadius: '50%', border: 'none', backgroundColor: 'rgba(180, 40, 40, 0.9)', color: '#FFF', fontWeight: 'bold', fontSize: '12px', cursor: 'pointer' }}>×</button>
                   </div>
                 ))}
               </div>
@@ -394,7 +394,7 @@ export default function AgregarRenta() {
           </div>
 
           <div>
-            <label style={labelStyle}>Dimensiones (Largo \u00D7 Ancho \u00D7 Alto en metros - opcional):</label>
+            <label style={labelStyle}>Dimensiones (Largo × Ancho × Alto en metros - opcional):</label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
               <input style={inputStyle} type="number" step="0.01" placeholder="Largo (m)" value={largoMetros} onChange={(e) => setLargoMetros(e.target.value)} />
               <input style={inputStyle} type="number" step="0.01" placeholder="Ancho (m)" value={anchoMetros} onChange={(e) => setAnchoMetros(e.target.value)} />
@@ -403,8 +403,8 @@ export default function AgregarRenta() {
           </div>
 
           <div>
-            <label style={labelStyle}>Ubicaci\u00F3n de Resguardo / Local:</label>
-            <input style={inputStyle} type="text" placeholder="Ej. Tuxtla Guti\u00E9rrez, Chiapa de Corzo" value={direccion} onChange={(e) => setDireccion(e.target.value)} required />
+            <label style={labelStyle}>Ubicación de Resguardo / Local:</label>
+            <input style={inputStyle} type="text" placeholder="Ej. Tuxtla Gutiérrez, Chiapa de Corzo" value={direccion} onChange={(e) => setDireccion(e.target.value)} required />
             <div style={{ width: '100%', height: '160px', borderRadius: '6px', overflow: 'hidden', border: `1px solid ${colors.inputBorder}`, marginTop: '8px' }}>
               <MapContainer center={posicion} zoom={13} style={{ width: '100%', height: '100%' }}>
                 <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
@@ -423,7 +423,7 @@ export default function AgregarRenta() {
                 <input style={inputStyle} type="number" placeholder="Ej. 150" value={precioHora} onChange={(e) => setPrecioHora(e.target.value)} />
               </div>
               <div>
-                <span style={{ fontSize: '12px', color: colors.accent, display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>Tarifa D\u00EDa *:</span>
+                <span style={{ fontSize: '12px', color: colors.accent, display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>Tarifa Día *:</span>
                 <input style={inputStyle} type="number" required placeholder="Ej. 450" value={precioDia} onChange={(e) => setPrecioDia(e.target.value)} />
               </div>
               <div>
@@ -435,12 +435,12 @@ export default function AgregarRenta() {
 
           <div style={{ backgroundColor: colors.cardInner, border: `1px solid ${colors.inputBorder}`, borderRadius: '8px', padding: '16px' }}>
             <h3 style={{ margin: '0 0 8px 0', color: colors.accent, fontSize: '14px', fontWeight: 'bold' }}>
-              {"\u2696\uFE0F"} Derechos y Obligaciones por Modalidad
+              {"⚖️"} Derechos y Obligaciones por Modalidad
             </h3>
             <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
               {[
                 { key: 'hora', label: 'Por Hora' },
-                { key: 'dia', label: 'Por D\u00EDa' },
+                { key: 'dia', label: 'Por Día' },
                 { key: 'mes', label: 'Por Mes' }
               ].map((t) => (
                 <button key={t.key} type="button" onClick={() => setTabCondicion(t.key)} style={{ flex: 1, minHeight: '36px', borderRadius: '6px', border: tabCondicion === t.key ? 'none' : `1px solid ${colors.inputBorder}`, backgroundColor: tabCondicion === t.key ? colors.accent : colors.card, color: tabCondicion === t.key ? '#1A2332' : colors.textMain, fontWeight: 'bold', fontSize: '12px', cursor: 'pointer' }}>
@@ -462,7 +462,7 @@ export default function AgregarRenta() {
           </div>
 
           <button type="submit" disabled={loading} style={{ width: '100%', minHeight: '48px', backgroundColor: colors.accent, color: '#1A2332', border: 'none', borderRadius: '6px', cursor: loading ? 'not-allowed' : 'pointer', fontWeight: 'bold', fontSize: '16px' }}>
-            {loading ? '\u23F3 Guardando en cat\u00E1logo...' : '\uD83D\uDE9C Publicar Equipo en Cat\u00E1logo'}
+            {loading ? '⏳ Guardando en catálogo...' : '🚜 Publicar Equipo en Catálogo'}
           </button>
         </form>
       </div>
